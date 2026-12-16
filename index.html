@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>スマホカメラ共有 — 常時配信</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --panel2:#f7f8f9; --text:#101418; --muted:#68707a; --line:#dde3e7;
+  --accent:#0a9b7a; --accent2:#087f63; --red:#e5484d; --amber:#d97706; --radius:20px;
+  --shadow:0 10px 30px rgba(16,24,32,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0c1115; --panel:#151c22; --panel2:#1b242c; --text:#eef3f5; --muted:#9aa7b1; --line:#26323c; --shadow:0 10px 30px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Noto Sans JP",system-ui,sans-serif;background:var(--bg);color:var(--text);padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));-webkit-tap-highlight-color:transparent}
+a{color:var(--accent)}
+button,select,textarea,input{font:inherit}
+button,select{min-height:48px}
+.wrap{max-width:980px;margin:0 auto;padding:16px 16px 40px}
+.top{padding:10px 2px 14px}
+.top h1{font-size:28px;line-height:1.15;margin:0;font-weight:900;letter-spacing:-.02em}
+.top h1 span{color:var(--accent)}
+.top p{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.7}
+.livebar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:12.5px;font-weight:700}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa7b1;flex:none}
+.dot.on{background:var(--red);box-shadow:0 0 0 5px rgba(229,72,77,.15);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.25)}70%{box-shadow:0 0 0 7px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
+.mono{font-family:"IBM Plex Mono",monospace}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--panel);border:1px solid var(--line);padding:6px;border-radius:999px;margin:6px 0 14px}
+.tab{border:0;border-radius:999px;background:transparent;font-weight:800;font-size:15px;cursor:pointer;padding:12px}
+.tab.active{background:var(--text);color:var(--bg)}
+.tab small{display:block;font-size:11px;font-weight:500;opacity:.75;margin-top:1px}
+
+/* video stage */
+.stage{background:#000;border-radius:22px;overflow:hidden;position:relative;aspect-ratio:4/3;box-shadow:var(--shadow)}
+@media(min-width:700px){.stage{aspect-ratio:16/9}}
+.stage video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.stage video.mirror{transform:scaleX(-1)}
+.stage-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;background:radial-gradient(600px 300px at 50% 20%, #22313a, #0a0f13)}
+.stage-empty .big{font-size:52px;line-height:1}
+.stage-empty h2{margin:12px 0 6px;font-size:19px}
+.stage-empty p{margin:0;color:#b9c6cd;font-size:13.5px;line-height:1.7;max-width:420px}
+.badge{position:absolute;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap}
+.badge span{background:rgba(0,0,0,.65);color:#fff;backdrop-filter:blur(8px);padding:6px 10px;border-radius:999px;font-size:11.5px;font-weight:700}
+.badge span.rec{background:var(--red)}
+.timerchip{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.65);color:#fff;padding:7px 11px;border-radius:999px;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600}
+.motion{position:absolute;bottom:12px;left:12px;background:rgba(0,0,0,.65);color:#fff;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700}
+.motion.hit{background:var(--amber);color:#fff}
+
+/* controls */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media(min-width:700px){.controls{grid-template-columns:1.4fr 1fr 1fr 1fr}}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:16px;padding:12px 14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14.5px;min-height:54px}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent2)}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--panel2)}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-top:14px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 6px;font-size:16px}
+.card p, .card li{color:var(--muted);font-size:13.5px;line-height:1.75}
+.card ul{margin:8px 0 0;padding-left:18px}
+.grid2{display:grid;gap:14px}
+@media(min-width:760px){.grid2{grid-template-columns:1fr 1fr}}
+.field label{font-size:12.5px;font-weight:800;display:block;margin-bottom:6px}
+select,textarea{width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:11px 12px}
+textarea{min-height:92px;resize:vertical;font-family:"IBM Plex Mono",monospace;font-size:11px;line-height:1.5;word-break:break-all}
+textarea[readonly]{opacity:.9}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.smallbtn{min-height:44px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:13px;cursor:pointer}
+.smallbtn.primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+.switchrow{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.switchrow:first-of-type{border-top:0}
+.switchrow b{font-size:14px}
+.switchrow p{margin:3px 0 0}
+.switch{position:relative;width:52px;height:32px;flex:none}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer}
+.switch i{position:absolute;inset:0;background:#cbd5db;border-radius:999px;pointer-events:none;transition:.2s}
+.switch i:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.switch input:checked + i{background:var(--accent)}
+.switch input:checked + i:after{left:23px}
+.steps{counter-reset:step;display:grid;gap:10px;margin-top:10px}
+.step{display:flex;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.step:before{counter-increment:step;content:counter(step);width:28px;height:28px;flex:none;border-radius:50%;background:var(--text);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:13px}
+.step b{font-size:13.5px}
+.step p{margin:2px 0 0}
+.status{font-size:13px;font-weight:700;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);margin-top:10px;line-height:1.6}
+.status.ok{border-color:var(--accent);color:var(--accent2)}
+.status.err{border-color:var(--red);color:var(--red)}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.gallery figure{margin:0;border-radius:12px;overflow:hidden;background:#000;position:relative}
+.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.gallery a{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.7);color:#fff;text-decoration:none;font-size:11px;font-weight:700;padding:6px 9px;border-radius:999px}
+.hidden{display:none !important}
+.note{font-size:12px;color:var(--muted);line-height:1.7}
+.kbd{font-family:"IBM Plex Mono",monospace;background:var(--panel2);border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-size:11px}
+.viewer-stage{background:#000}
+.log{font-family:"IBM Plex Mono",monospace;font-size:11px;line-height:1.7;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:130px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.roomcode{font-family:"IBM Plex Mono",monospace;font-size:44px;font-weight:700;letter-spacing:.18em;text-align:center;background:var(--text);color:var(--bg);border-radius:16px;padding:16px 8px 16px 20px;margin:10px 0}
+.roomcode small{display:block;font-family:"Noto Sans JP",sans-serif;font-size:11px;letter-spacing:0;font-weight:700;opacity:.75;margin-bottom:4px}
+.codeinput{display:flex;gap:8px}
+.codeinput input{flex:1;text-align:center;font-family:"IBM Plex Mono",monospace;font-size:26px;font-weight:700;letter-spacing:.25em;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--text);min-height:60px;text-transform:uppercase}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 18px);background:#101418;color:#fff;padding:13px 18px;border-radius:999px;font-size:13.5px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+details.fallback{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+details.fallback summary{cursor:pointer;font-weight:800;font-size:13.5px;min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>スマホカメラ <span>常時配信</span></h1>
+    <p>スマホを置いたままにすれば、止めるまでずっと映し続けます。見守り・ペット・玄関・作業場の確認に。配信中は画面が消えないよう自動でスリープを防ぎ、カメラが止まったら自動で再起動します。</p>
+    <div class="livebar">
+      <span class="pill"><span class="dot" id="liveDot"></span><span id="liveLabel">停止中</span></span>
+      <span class="pill">⏱ 配信時間 <span class="mono" id="uptime">00:00:00</span></span>
+      <span class="pill" id="wakePill">💤 スリープ防止：OFF</span>
+      <span class="pill" id="peerPill">👀 視聴接続：未接続</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" id="tabCast" onclick="switchTab('cast')">📹 配信する<small>このスマホをカメラにする</small></button>
+    <button class="tab" id="tabView" onclick="switchTab('view')">👀 視聴する<small>別の端末で映像を見る</small></button>
+  </nav>
+
+  <!-- CAST -->
+  <section id="panelCast">
+    <div class="stage">
+      <video id="localVideo" autoplay playsinline muted></video>
+      <div class="stage-empty" id="localEmpty">
+        <div class="big">📷</div>
+        <h2>カメラはまだ起動していません</h2>
+        <p>下の「常時配信を開始」を押すと、止めるまでずっと配信が続きます。スマホは充電しながら、見せたい場所に向けて置いてください。</p>
+      </div>
+      <div class="badge"><span id="camLabel">カメラ未選択</span><span id="resLabel">—</span><span class="rec hidden" id="recBadge">● LIVE 常時配信中</span></div>
+      <div class="timerchip hidden" id="timerChip">00:00:00</div>
+      <div class="motion hidden" id="motionChip">動き検知：待機中</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn primary" id="btnStart" onclick="startCast()">▶ 常時配信を開始</button>
+      <button class="btn danger hidden" id="btnStop" onclick="stopCast(true)">■ 配信を止める</button>
+      <button class="btn" id="btnSwitch" onclick="switchCamera()" disabled>🔄 内 / 外カメラ切替</button>
+      <button class="btn" id="btnSnap" onclick="takeSnapshot('local')" disabled>📸 写真を撮る</button>
+      <button class="btn ghost" onclick="toggleFullscreen('localVideo')">⛶ 全画面</button>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>常時配信の設定</h3>
+        <div class="switchrow">
+          <div><b>止めないモード（推奨ON）</b><p>カメラが何かの拍子に止まったら、3秒後に自動で再起動します。</p></div>
+          <label class="switch"><input type="checkbox" id="optKeepAlive" checked><i></i></label>
+        </div>
+        <div class="switchrow">
+          <div><b>画面スリープ防止</b><p>配信中、スマホの画面が自動で消えないようにします（Wake Lock）。</p></div>
+          <label class="switch"><input type="checkbox" id="optWake" checked><i></i></label>
+        </div>
+        <div class="switchrow">
+          <div><b>動き検知</b><p>映像に大きな動きがあったら表示でお知らせします。見守り用。</p></div>
+          <label class="switch"><input type="checkbox" id="optMotion"><i></i></label>
+        </div>
+        <div class="switchrow">
+          <div><b>マイク（音声も送る）</b><p>ONにすると音声も一緒に配信します。不要ならOFFで映像のみ。</p></div>
+          <label class="switch"><input type="checkbox" id="optMic"><i></i></label>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+          <div class="field"><label>画質</label>
+            <select id="selQuality">
+              <option value="720">HD 720p（おすすめ）</option>
+              <option value="1080">Full HD 1080p</option>
+              <option value="480">SD 480p（軽い・省データ）</option>
+            </select>
+          </div>
+          <div class="field"><label>カメラ</label>
+            <select id="selFacing">
+              <option value="environment">外カメラ（背面）</option>
+              <option value="user">内カメラ（自分側）</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <button class="smallbtn" id="btnTorch" onclick="toggleTorch()" disabled>🔦 ライト</button>
+          <button class="smallbtn" id="btnMirror" onclick="toggleMirror()">🪞 ミラー反転</button>
+        </div>
+        <div class="status" id="castStatus">準備OK。開始ボタンを押すとカメラの許可を求めます。</div>
+      </div>
+
+      <div class="card">
+        <h3>👀 視聴用コード — これを伝えるだけ</h3>
+        <p>配信を開始すると下に <b>6桁の視聴用コード</b> が出ます。このコードを家族など見せたい人に伝えてください。相手はこのページの「視聴する」タブでコードを入れるだけで、<b>配信側での追加操作なしに</b>今の映像へ自動で繋がります。何人でも・何度でも、配信が続く限りいつでも開いて見られます。</p>
+        <div class="roomcode"><small>視聴用コード（配信中のみ有効）</small><span id="roomCodeText">— — — — — —</span></div>
+        <div class="row">
+          <button class="smallbtn primary" id="btnCopyRoom" onclick="copyRoomCode()" disabled>コードをコピー</button>
+          <button class="smallbtn" id="btnNewRoom" onclick="regenerateRoom()" disabled>新しいコードに変える</button>
+        </div>
+        <div class="status" id="roomStatus">配信を開始するとコードが発行されます。</div>
+        <details class="fallback">
+          <summary>コードで繋がらないとき（手動接続を使う）</summary>
+          <p>回線の相性でコード接続が使えない場合の予備手段です。配信側で接続コードを作り、視聴側へ渡し、応答コードを戻してください。</p>
+          <div class="field" style="margin-top:10px"><label>① 接続コード（配信 → 視聴へ送る）</label>
+            <textarea id="offerCode" readonly placeholder="配信開始後に「接続コードを作成」を押すとここに出ます"></textarea>
+            <div class="row"><button class="smallbtn primary" id="btnOffer" onclick="createOffer()" disabled>接続コードを作成</button><button class="smallbtn" onclick="copyText('offerCode')">コピー</button></div>
+          </div>
+          <div class="field" style="margin-top:12px"><label>② 応答コード（視聴側から受け取って貼る）</label>
+            <textarea id="answerInput" placeholder="視聴側で作られた応答コードをここに貼り付け"></textarea>
+            <div class="row"><button class="smallbtn primary" id="btnApplyAnswer" onclick="applyAnswer()" disabled>この応答で接続する</button></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW -->
+  <section id="panelView" class="hidden">
+    <div class="stage viewer-stage">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <div class="stage-empty" id="remoteEmpty">
+        <div class="big">👀</div>
+        <h2>まだ接続していません</h2>
+        <p>下で6桁の視聴用コードを入れると、今この瞬間の映像がここに映ります。一度繋がれば、配信が続く限りずっと見続けられます。</p>
+      </div>
+      <div class="badge"><span>視聴画面</span><span class="rec hidden" id="remoteRec">● 受信中</span></div>
+    </div>
+    <div class="controls" style="grid-template-columns:1fr 1fr 1fr">
+      <button class="btn" onclick="takeSnapshot('remote')">📸 この瞬間を保存</button>
+      <button class="btn ghost" onclick="toggleFullscreen('remoteVideo')">⛶ 全画面で見る</button>
+      <button class="btn" onclick="disconnectViewer()">接続を切る</button>
+    </div>
+    <div class="card">
+      <h3>視聴用コードを入れるだけ</h3>
+      <p>配信中のスマホに表示されている6桁コードを入れて「見る」を押してください。配信側の操作は不要で、すぐに現在の映像が映ります。切れた場合は、もう一度同じコードで繋ぎ直せます。</p>
+      <div class="codeinput">
+        <input id="watchCode" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000" aria-label="視聴用コード6桁">
+        <button class="btn primary" style="min-width:110px" onclick="watchByCode()">▶ 見る</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;padding:8px 4px"><input type="checkbox" id="optAutoRetry" checked style="width:20px;height:20px"> 切れたら自動で繋ぎ直す</label>
+        <button class="smallbtn" onclick="stopWatch()">視聴をやめる</button>
+      </div>
+      <div class="status" id="viewStatus">コード待ちです。配信側が「常時配信中」のときだけ見られます。</div>
+      <p class="note" style="margin-top:10px">💡 コツ：視聴側はこのページを開いたままにしておくと、配信が続く限り見続けられます。スマホで見る場合は画面を横にすると大きく映ります。</p>
+      <details class="fallback">
+        <summary>コードで繋がらないとき（手動接続を使う）</summary>
+        <div class="field" style="margin-top:10px"><label>① 配信側の接続コードを貼る</label>
+          <textarea id="offerInput" placeholder="配信側の「接続コード」をここに貼り付け"></textarea>
+          <div class="row"><button class="smallbtn primary" onclick="createAnswer()">応答コードを作成する</button></div>
+        </div>
+        <div class="field" style="margin-top:12px"><label>② 応答コード（これを配信側へ送り返す）</label>
+          <textarea id="answerCode" readonly placeholder="上のボタンを押すとここに出ます"></textarea>
+          <div class="row"><button class="smallbtn" onclick="copyText('answerCode')">コピー</button></div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <div class="card">
+    <h3>📸 撮影した写真</h3>
+    <p>配信中・視聴中に撮った写真がここに並びます。タップで保存できます。このページを閉じると消えるので、残したい写真はその場で保存してください。</p>
+    <div class="gallery" id="gallery"><p class="note" id="galleryEmpty" style="grid-column:1/-1">まだ写真はありません。</p></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>長く回し続けるコツ</h3>
+      <ul>
+        <li><b>充電しながら使う</b> — 常時配信は電池を大きく使います。ケーブルを繋いだままが基本です。</li>
+        <li><b>このタブを開いたままに</b> — ブラウザを閉じたりスマホを再起動すると配信は止まります。</li>
+        <li><b>画質を下げると安定</b> — 電波が弱い場所では 480p にすると止まりにくくなります。</li>
+        <li><b>発熱したら画質を下げる</b> — 長時間の 1080p は熱を持ちやすいです。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>動作ログ</h3>
+      <div class="log" id="log">—</div>
+      <p class="note" style="margin-top:8px">映像は端末同士の直接接続で送られ、このページのサーバーには保存されません。使うときは <span class="kbd">HTTPS</span> で開いてください（カメラ許可に必要です）。同じWi-Fi内だと最も安定します。</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<canvas id="snapCanvas" class="hidden"></canvas>
+<canvas id="motionCanvas" width="64" height="48" class="hidden"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+var localStream=null, pcCast=null, pcView=null, facing='environment', startAt=null, timerInt=null, wakeLock=null, torchOn=false, mirrored=false, restarting=false, prevFrame=null, motionInt=null;
+var peerCast=null, peerView=null, currentCall=null, roomCode=null, watchRetryTimer=null, lastWatchCode=null;
+var PEER_PREFIX='sumaho-cam-v1-';
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove('show')},2600); }
+
+function $(id){return document.getElementById(id)}
+function log(msg){
+  var el=$('log'); var t=new Date().toLocaleTimeString('ja-JP');
+  el.textContent = (el.textContent==='—'?'':el.textContent+'\n') + '['+t+'] '+msg;
+  el.scrollTop = el.scrollHeight;
+}
+function setStatus(id,msg,type){ var e=$(id); e.textContent=msg; e.className='status'+(type?' '+type:''); }
+function fmt(sec){ sec=Math.floor(sec); var h=String(Math.floor(sec/3600)).padStart(2,'0'),m=String(Math.floor(sec%3600/60)).padStart(2,'0'),s=String(sec%60).padStart(2,'0'); return h+':'+m+':'+s; }
+
+function switchTab(which){
+  $('tabCast').classList.toggle('active', which==='cast');
+  $('tabView').classList.toggle('active', which==='view');
+  $('panelCast').classList.toggle('hidden', which!=='cast');
+  $('panelView').classList.toggle('hidden', which!=='view');
+}
+
+/* ---------- Wake Lock ---------- */
+async function requestWake(){
+  if(!$('optWake').checked) return;
+  try{
+    if('wakeLock' in navigator){
+      wakeLock = await navigator.wakeLock.request('screen');
+      $('wakePill').textContent='☀️ スリープ防止：ON（画面が消えません）';
+      log('スリープ防止をONにしました');
+      wakeLock.addEventListener('release', function(){ $('wakePill').textContent='💤 スリープ防止：OFF'; if(localStream && $('optWake').checked){ setTimeout(requestWake, 1000); } });
+    } else { $('wakePill').textContent='💤 スリープ防止：このブラウザ非対応'; }
+  }catch(e){ log('スリープ防止を取得できませんでした: '+e.message); }
+}
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && localStream) requestWake(); });
+
+/* ---------- Cast ---------- */
+function qualityConstraints(){
+  var q=$('selQuality').value;
+  if(q==='1080') return {width:{ideal:1920},height:{ideal:1080}};
+  if(q==='480') return {width:{ideal:640},height:{ideal:480}};
+  return {width:{ideal:1280},height:{ideal:720}};
+}
+async function startCast(){
+  facing = $('selFacing').value;
+  try{
+    var vc = Object.assign({facingMode:{ideal:facing}}, qualityConstraints());
+    localStream = await navigator.mediaDevices.getUserMedia({video:vc, audio:$('optMic').checked});
+    var v=$('localVideo'); v.srcObject=localStream;
+    $('localEmpty').classList.add('hidden');
+    $('btnStart').classList.add('hidden'); $('btnStop').classList.remove('hidden');
+    $('btnSwitch').disabled=false; $('btnSnap').disabled=false; $('btnOffer').disabled=false; $('btnTorch').disabled=false;
+    $('recBadge').classList.remove('hidden'); $('timerChip').classList.remove('hidden'); $('motionChip').classList.toggle('hidden', !$('optMotion').checked);
+    $('liveDot').classList.add('on'); $('liveLabel').textContent='常時配信中';
+    var track=localStream.getVideoTracks()[0];
+    var s=track.getSettings();
+    $('camLabel').textContent = (facing==='user'?'内カメラ':'外カメラ');
+    $('resLabel').textContent = (s.width&&s.height)? (s.width+'×'+s.height) : '—';
+    setStatus('castStatus','配信中です。止めるボタンを押すまで、このまま映し続けます。','ok');
+    log('カメラを開始しました（'+(s.width||'?')+'×'+(s.height||'?')+'）');
+    if(!startAt) startAt=Date.now();
+    clearInterval(timerInt);
+    timerInt=setInterval(function(){ var t=fmt((Date.now()-startAt)/1000); $('uptime').textContent=t; $('timerChip').textContent=t; },1000);
+    await requestWake();
+    startPeerCast();
+    // auto-restart hook
+    track.onended=function(){ log('カメラトラックが終了しました'); autoRestart(); };
+    startMotionIfNeeded();
+    // if peer already exists, replace track
+    if(pcCast){ var sender=pcCast.getSenders().find(function(x){return x.track&&x.track.kind==='video'}); if(sender) sender.replaceTrack(track); }
+  }catch(e){
+    setStatus('castStatus','カメラを開始できませんでした：'+e.message+'（ブラウザのカメラ許可を確認してください）','err');
+    log('カメラ開始エラー: '+e.name+' '+e.message);
+  }
+}
+function autoRestart(){
+  if(restarting) return;
+  if(!$('optKeepAlive').checked || !localStream && !$('btnStop').classList.contains('hidden')===false) {}
+  if($('btnStop').classList.contains('hidden')) return; // user stopped
+  restarting=true;
+  log('自動で再起動します（3秒後）…');
+  setStatus('castStatus','カメラが止まったため、自動で再起動しています…','');
+  setTimeout(async function(){ restarting=false; await startCast(); },3000);
+}
+function stopCast(manual){
+  if(peerCast){ try{peerCast.destroy()}catch(e){} peerCast=null; }
+  $('roomCodeText').textContent='— — — — — —'; $('btnCopyRoom').disabled=true; $('btnNewRoom').disabled=true;
+  if(localStream){ localStream.getTracks().forEach(function(t){t.stop()}); localStream=null; }
+  if(pcCast){ try{pcCast.close()}catch(e){} pcCast=null; }
+  $('localVideo').srcObject=null;
+  $('localEmpty').classList.remove('hidden');
+  $('btnStart').classList.remove('hidden'); $('btnStop').classList.add('hidden');
+  $('btnSwitch').disabled=true; $('btnSnap').disabled=true; $('btnOffer').disabled=true; $('btnTorch').disabled=true;
+  $('recBadge').classList.add('hidden'); $('timerChip').classList.add('hidden'); $('motionChip').classList.add('hidden');
+  $('liveDot').classList.remove('on'); $('liveLabel').textContent='停止中';
+  $('peerPill').textContent='👀 視聴接続：未接続';
+  clearInterval(timerInt); clearInterval(motionInt); startAt=null; $('uptime').textContent='00:00:00';
+  if(wakeLock){ try{wakeLock.release()}catch(e){} wakeLock=null; $('wakePill').textContent='💤 スリープ防止：OFF'; }
+  if(manual){ setStatus('castStatus','配信を停止しました。',''); log('配信を停止しました'); }
+}
+async function switchCamera(){
+  facing = (facing==='environment') ? 'user' : 'environment';
+  $('selFacing').value=facing;
+  if(localStream){ localStream.getTracks().forEach(function(t){t.stop()}); }
+  log('カメラを切り替えます');
+  await startCast();
+}
+async function toggleTorch(){
+  if(!localStream) return;
+  var track=localStream.getVideoTracks()[0];
+  try{ torchOn=!torchOn; await track.applyConstraints({advanced:[{torch:torchOn}]}); $('btnTorch').textContent=torchOn?'🔦 ライト ON':'🔦 ライト'; log('ライト '+(torchOn?'ON':'OFF')); }
+  catch(e){ toast('この端末／カメラではライトが使えません'); torchOn=false; }
+}
+function toggleMirror(){ mirrored=!mirrored; $('localVideo').classList.toggle('mirror',mirrored); }
+function toggleFullscreen(id){ var el=$(id); if(el.requestFullscreen) el.requestFullscreen(); else if(el.webkitEnterFullscreen) el.webkitEnterFullscreen(); }
+
+/* ---------- Motion ---------- */
+function startMotionIfNeeded(){
+  clearInterval(motionInt);
+  if(!$('optMotion').checked) return;
+  var c=$('motionCanvas'), ctx=c.getContext('2d'), v=$('localVideo');
+  motionInt=setInterval(function(){
+    if(!localStream || v.readyState<2) return;
+    try{
+      ctx.drawImage(v,0,0,64,48);
+      var cur=ctx.getImageData(0,0,64,48).data;
+      if(prevFrame){
+        var diff=0; for(var i=0;i<cur.length;i+=16){ diff+=Math.abs(cur[i]-prevFrame[i]); }
+        var score=diff/(cur.length/16)/255;
+        var chip=$('motionChip');
+        if(score>0.08){ chip.textContent='⚠️ 動きを検知しました '+new Date().toLocaleTimeString('ja-JP'); chip.classList.add('hit'); }
+        else { chip.textContent='動き検知：異常なし'; chip.classList.remove('hit'); }
+      }
+      prevFrame=cur.slice();
+    }catch(e){}
+  },900);
+}
+$('optMotion').addEventListener('change', function(){ $('motionChip').classList.toggle('hidden', !this.checked || !localStream); if(this.checked) startMotionIfNeeded(); else clearInterval(motionInt); });
+
+/* ---------- Snapshot ---------- */
+function takeSnapshot(which){
+  var v = which==='local' ? $('localVideo') : $('remoteVideo');
+  if(!v.videoWidth){ toast('まだ映像が来ていません'); return; }
+  var c=$('snapCanvas'); c.width=v.videoWidth; c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  var url=c.toDataURL('image/jpeg',0.92);
+  var empty=$('galleryEmpty'); if(empty) empty.remove();
+  var fig=document.createElement('figure');
+  var img=document.createElement('img'); img.src=url; img.alt='撮影した写真 '+new Date().toLocaleString('ja-JP');
+  var a=document.createElement('a'); a.href=url; a.download='camera-'+Date.now()+'.jpg'; a.textContent='保存 ↓';
+  fig.appendChild(img); fig.appendChild(a); $('gallery').prepend(fig);
+  log('写真を撮りました');
+}
+
+/* ---------- WebRTC helpers ---------- */
+var rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+function encodeDesc(desc){ return btoa(unescape(encodeURIComponent(JSON.stringify(desc)))); }
+function decodeDesc(str){ return JSON.parse(decodeURIComponent(escape(atob(str.trim())))); }
+function waitIce(pc){ return new Promise(function(res){ if(pc.iceGatheringState==='complete') return res(); pc.onicegatheringstatechange=function(){ if(pc.iceGatheringState==='complete') res(); }; setTimeout(res,3500); }); }
+function copyText(id){ var el=$(id); el.select(); el.setSelectionRange(0,999999); if(navigator.clipboard&&el.value){ navigator.clipboard.writeText(el.value); } else { document.execCommand('copy'); } log('コードをコピーしました'); }
+
+async function createOffer(){
+  if(!localStream){ toast('先に「常時配信を開始」を押してください'); return; }
+  try{
+    if(pcCast) try{pcCast.close()}catch(e){}
+    pcCast=new RTCPeerConnection(rtcConfig);
+    localStream.getTracks().forEach(function(t){ pcCast.addTrack(t, localStream); });
+    pcCast.onconnectionstatechange=function(){ $('peerPill').textContent='👀 視聴接続：'+pcCast.connectionState; log('視聴接続の状態: '+pcCast.connectionState); if(pcCast.connectionState==='connected') setStatus('castStatus','視聴側と接続しました。このまま常時配信が続きます。','ok'); };
+    var offer=await pcCast.createOffer(); await pcCast.setLocalDescription(offer); await waitIce(pcCast);
+    $('offerCode').value=encodeDesc(pcCast.localDescription);
+    $('btnApplyAnswer').disabled=false;
+    log('接続コードを作成しました。視聴側へ送ってください');
+    setStatus('castStatus','接続コードを作成しました。視聴側に送って、応答コードを下の欄に戻してください。','ok');
+  }catch(e){ setStatus('castStatus','接続コードの作成に失敗しました：'+e.message,'err'); }
+}
+async function applyAnswer(){
+  var val=$('answerInput').value.trim(); if(!val){ toast('応答コードを貼ってください'); return; }
+  if(!pcCast){ toast('先に接続コードを作成してください'); return; }
+  try{ await pcCast.setRemoteDescription(decodeDesc(val)); log('応答コードを適用しました。接続を待っています…'); setStatus('castStatus','接続中です…数秒待つと視聴側に映像が映ります。',''); }
+  catch(e){ setStatus('castStatus','応答コードが正しくありません：'+e.message,'err'); }
+}
+
+/* viewer */
+async function createAnswer(){
+  var val=$('offerInput').value.trim(); if(!val){ toast('配信側の接続コードを貼ってください'); return; }
+  try{
+    if(pcView) try{pcView.close()}catch(e){}
+    pcView=new RTCPeerConnection(rtcConfig);
+    pcView.ontrack=function(ev){ $('remoteVideo').srcObject=ev.streams[0]; $('remoteEmpty').classList.add('hidden'); $('remoteRec').classList.remove('hidden'); setStatus('viewStatus','接続しました。配信が続く限り、ずっと見続けられます。','ok'); log('視聴：映像を受信しました'); };
+    pcView.onconnectionstatechange=function(){ log('視聴接続の状態: '+pcView.connectionState); if(pcView.connectionState==='disconnected'||pcView.connectionState==='failed'){ setStatus('viewStatus','接続が切れました。配信側が続いているか確認し、もう一度応答コードを作ってください。','err'); } };
+    await pcView.setRemoteDescription(decodeDesc(val));
+    var ans=await pcView.createAnswer(); await pcView.setLocalDescription(ans); await waitIce(pcView);
+    $('answerCode').value=encodeDesc(pcView.localDescription);
+    setStatus('viewStatus','応答コードを作成しました。これを配信側へ送り返してください。貼った後に映像が来ます。','');
+    log('応答コードを作成しました');
+  }catch(e){ setStatus('viewStatus','コードが正しくありません：'+e.message,'err'); }
+}
+function disconnectViewer(){ if(pcView){ try{pcView.close()}catch(e){} pcView=null; } $('remoteVideo').srcObject=null; $('remoteEmpty').classList.remove('hidden'); $('remoteRec').classList.add('hidden'); setStatus('viewStatus','接続を切りました。',''); }
+
+/* ---------- Room code (PeerJS) : viewer connects anytime, no action on cast side ---------- */
+function genRoomCode(){ return String(Math.floor(100000 + Math.random()*900000)); }
+function startPeerCast(){
+  if(typeof Peer==='undefined'){ setStatus('roomStatus','コード接続の読み込みに失敗しました。手動接続（予備）を使ってください。','err'); log('PeerJSが読み込めませんでした'); return; }
+  if(peerCast && !peerCast.destroyed){ // already live: new viewers still auto-answered via existing handler; just refresh stream binding
+    return;
+  }
+  if(!roomCode) roomCode = genRoomCode();
+  var id = PEER_PREFIX + roomCode;
+  try{
+    peerCast = new Peer(id, {debug:0, config: rtcConfig});
+  }catch(e){ setStatus('roomStatus','コード発行に失敗しました：'+e.message,'err'); return; }
+  peerCast.on('open', function(){
+    $('roomCodeText').textContent = roomCode.split('').join(' ');
+    $('btnCopyRoom').disabled=false; $('btnNewRoom').disabled=false;
+    setStatus('roomStatus','視聴受付中です。相手はコードを入れるだけで、いつでも今の映像を見られます（配信側の操作は不要です）。','ok');
+    log('視聴用コードを発行しました: '+roomCode);
+  });
+  peerCast.on('call', function(call){
+    log('視聴リクエストが来ました — 自動で応答します');
+    call.answer(localStream);
+    $('peerPill').textContent='👀 視聴接続：視聴中（自動応答）';
+    call.on('close', function(){ log('視聴が終わりました'); });
+    call.on('error', function(e){ log('視聴接続エラー: '+e); });
+  });
+  peerCast.on('disconnected', function(){ log('コード受付が切れました。再接続します…'); try{ peerCast.reconnect(); }catch(e){} });
+  peerCast.on('error', function(err){
+    log('Peerエラー: '+err.type+' '+err.message);
+    if(err.type==='unavailable-id'){ roomCode=genRoomCode(); try{peerCast.destroy()}catch(e){} peerCast=null; setTimeout(startPeerCast, 800); }
+    else if(err.type==='network' || err.type==='server-error'){ setStatus('roomStatus','コード受付サーバーに繋がりませんでした。電波を確認してください（映像そのものは配信中です）。','err'); }
+  });
+}
+function copyRoomCode(){
+  if(!roomCode) return;
+  if(navigator.clipboard) navigator.clipboard.writeText(roomCode);
+  toast('視聴用コード '+roomCode+' をコピーしました');
+}
+function regenerateRoom(){
+  roomCode = genRoomCode();
+  if(peerCast){ try{peerCast.destroy()}catch(e){} peerCast=null; }
+  startPeerCast();
+  toast('新しいコードに変えました');
+}
+/* viewer by code */
+function watchByCode(){
+  var code = ($('watchCode').value||'').replace(/\D/g,'');
+  if(code.length!==6){ toast('6桁のコードを入れてください'); return; }
+  lastWatchCode = code;
+  connectWatch(code);
+}
+function connectWatch(code){
+  if(typeof Peer==='undefined'){ setStatus('viewStatus','接続ライブラリの読み込みに失敗しました。ページを再読み込みしてください。','err'); return; }
+  setStatus('viewStatus','接続しています…（'+code+'）','');
+  log('視聴接続を開始: '+code);
+  if(peerView){ try{peerView.destroy()}catch(e){} peerView=null; }
+  peerView = new Peer({debug:0, config: rtcConfig});
+  peerView.on('open', function(){
+    var call = peerView.call(PEER_PREFIX+code, new MediaStream());
+    currentCall = call;
+    if(!call){ setStatus('viewStatus','接続を開始できませんでした。','err'); return; }
+    var got=false;
+    call.on('stream', function(stream){
+      got=true;
+      $('remoteVideo').srcObject = stream;
+      $('remoteEmpty').classList.add('hidden'); $('remoteRec').classList.remove('hidden');
+      setStatus('viewStatus','接続しました。配信が続く限り、ずっと見続けられます。','ok');
+      log('視聴：映像を受信しました');
+    });
+    call.on('close', function(){ onWatchEnded(got); });
+    call.on('error', function(e){ log('視聴エラー: '+e); onWatchEnded(got); });
+    setTimeout(function(){ if(!got && peerView && !peerView.destroyed){ setStatus('viewStatus','まだ映像が来ません。配信側が「常時配信中」か、コードが合っているか確認してください。','err'); } }, 9000);
+  });
+  peerView.on('error', function(err){
+    log('視聴Peerエラー: '+err.type);
+    if(err.type==='peer-unavailable'){ setStatus('viewStatus','そのコードの配信が見つかりません。配信側が開始しているか、コードが正しいか確認してください。','err'); }
+    else { setStatus('viewStatus','接続エラー：'+err.type,'err'); }
+    scheduleWatchRetry();
+  });
+}
+function onWatchEnded(got){
+  $('remoteRec').classList.add('hidden');
+  if($('optAutoRetry') && $('optAutoRetry').checked && lastWatchCode){ setStatus('viewStatus','接続が切れました。5秒後に自動で繋ぎ直します…',''); scheduleWatchRetry(); }
+  else setStatus('viewStatus','接続が切れました。','err');
+}
+function scheduleWatchRetry(){
+  if(!($('optAutoRetry') && $('optAutoRetry').checked) || !lastWatchCode) return;
+  clearTimeout(watchRetryTimer);
+  watchRetryTimer = setTimeout(function(){ if(lastWatchCode) connectWatch(lastWatchCode); }, 5000);
+}
+function stopWatch(){
+  lastWatchCode=null; clearTimeout(watchRetryTimer);
+  if(currentCall){ try{currentCall.close()}catch(e){} currentCall=null; }
+  if(peerView){ try{peerView.destroy()}catch(e){} peerView=null; }
+  disconnectViewer();
+}
+/* auto-fill from URL hash like #watch=123456 — opening with code connects immediately */
+(function(){
+  var m = (location.hash||'').match(/watch=(\d{6})/);
+  if(m){ $('watchCode').value=m[1]; switchTab('view'); setTimeout(function(){ watchByCode(); }, 600); }
+})();
+
+window.addEventListener('beforeunload', function(){ if(localStream){ /* keep note: browser will stop camera on close */ } });
+log('ページを読み込みました。配信タブで開始できます');
+</script>
+</body>
+</html>
