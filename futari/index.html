@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ふたりのアプリ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#f4effc; --bg2:#efe6f9; --panel:#ffffff; --panel2:#faf6ff;
+        --ink:#3b2d4f; --ink-soft:#7a6a94; --line:#e3d7f5;
+        --rose:#e5678a; --rose-soft:#fdeef3; --gold:#c9962e; --gold-soft:#fbf3dd;
+        --navy:#4a5f9e; --navy-soft:#edf0fb; --teal:#2f9e8f;
+        --shadow:0 6px 24px rgba(90,60,140,.10);
+        --radius:18px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#1f1830; --bg2:#251c3a; --panel:#2d2344; --panel2:#352a50;
+          --ink:#f0e9fb; --ink-soft:#b6a8d4; --line:#4a3a6e;
+          --rose:#f08bab; --rose-soft:#452a3e; --gold:#e3b95c; --gold-soft:#453a22;
+          --navy:#a9bcf2; --navy-soft:#2c3350; --teal:#5ec9b8;
+          --shadow:0 6px 24px rgba(0,0,0,.35);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+        color:var(--ink); min-height:100vh;
+        font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+        padding-bottom:calc(76px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{ min-height:2.25rem; }
+      button{ font-family:inherit; cursor:pointer; }
+      input,textarea,select{ font-family:inherit; font-size:1rem; color:var(--ink); }
+      img{ max-width:100%; display:block; }
+
+      /* ===== header ===== */
+      header{
+        position:sticky; top:0; z-index:40; display:flex; align-items:center; gap:.6rem;
+        padding:.55rem .9rem; background:color-mix(in srgb, var(--bg) 82%, transparent);
+        backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+        border-bottom:1px solid var(--line);
+      }
+      header h1{ font-size:1.12rem; font-weight:900; margin:0; letter-spacing:.02em; }
+      header h1 .h-heart{ color:var(--rose); }
+      .status-pill{
+        margin-left:auto; font-size:.72rem; font-weight:700; padding:.32rem .6rem; border-radius:999px;
+        border:1.5px solid var(--line); background:var(--panel); color:var(--ink-soft); white-space:nowrap;
+      }
+      .status-pill.on{ border-color:var(--teal); color:var(--teal); }
+      .gear-btn{
+        border:1.5px solid var(--line); background:var(--panel); color:var(--ink);
+        border-radius:999px; padding:.35rem .8rem; font-weight:700; font-size:.85rem;
+      }
+
+      main{ max-width:560px; margin:0 auto; padding:.8rem .9rem 1.2rem; }
+      section.tab{ display:none; }
+      section.tab.active{ display:block; }
+      h2.sec-title{ font-size:1.05rem; font-weight:900; margin:.4rem 0 .7rem; display:flex; align-items:center; gap:.5rem; }
+      h2.sec-title::after{ content:""; flex:1; height:1.5px; background:var(--line); border-radius:2px; }
+
+      .notice{
+        background:var(--gold-soft); border:1.5px solid var(--gold); color:var(--ink);
+        border-radius:14px; padding:.65rem .8rem; font-size:.83rem; line-height:1.55; margin-bottom:.8rem;
+      }
+      .notice b{ color:var(--gold); }
+      .notice.ok{ background:var(--navy-soft); border-color:var(--teal); }
+      .notice.ok b{ color:var(--teal); }
+
+      .card{ background:var(--panel); border:1.5px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:.9rem; margin-bottom:.9rem; }
+
+      /* ===== child ===== */
+      .char-stage{
+        position:relative; border-radius:var(--radius); overflow:hidden;
+        background:linear-gradient(180deg,#efe8fb,#f8f3ff);
+        border:1.5px solid var(--line);
+      }
+      @media (prefers-color-scheme: dark){ .char-stage{ background:linear-gradient(180deg,#33284f,#2a2144); } }
+      .char-stage img{ width:100%; height:auto; }
+      .char-stage.bounce img{ animation:bounce .7s ease; }
+      @keyframes bounce{ 0%{transform:translateY(0)} 30%{transform:translateY(-14px)} 55%{transform:translateY(0)} 75%{transform:translateY(-6px)} 100%{transform:translateY(0)} }
+      .speech{
+        position:absolute; top:.7rem; left:.7rem; right:.7rem; margin:0 auto; max-width:88%;
+        background:var(--panel); border:2px solid var(--rose); color:var(--ink);
+        border-radius:16px; padding:.5rem .75rem; font-weight:700; font-size:.95rem; line-height:1.5;
+        box-shadow:var(--shadow); text-align:center;
+      }
+      .speech::after{
+        content:""; position:absolute; left:50%; bottom:-9px; transform:translateX(-50%);
+        border:5px solid transparent; border-top:6px solid var(--rose);
+      }
+      .fx-layer{ position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+      .fx{ position:absolute; bottom:34%; animation:floatUp 1.7s ease-out forwards; opacity:0; }
+      @keyframes floatUp{ 0%{ transform:translateY(0) scale(.6); opacity:0 } 15%{ opacity:1 } 100%{ transform:translateY(-130px) scale(1.15); opacity:0 } }
+      .fx.zzz{ font-weight:900; color:var(--navy); font-size:1.3rem; }
+      .fx.bubble{ width:16px; height:16px; border-radius:50%; border:2px solid #7cc4e8; background:rgba(160,215,250,.35); }
+      .child-name-row{ display:flex; align-items:center; gap:.5rem; margin:.7rem 0 .2rem; flex-wrap:wrap; }
+      .child-name{ font-size:1.25rem; font-weight:900; }
+      .stage-chip{ background:var(--gold-soft); border:1.5px solid var(--gold); color:var(--gold); font-weight:900; font-size:.75rem; padding:.2rem .55rem; border-radius:999px; }
+      .meter-row{ display:flex; align-items:center; gap:.55rem; margin-top:.55rem; font-size:.8rem; font-weight:700; }
+      .meter-row .lbl{ width:6.6em; color:var(--ink-soft); flex:none; white-space:nowrap; font-size:.92em; }
+      .meter{ flex:1; height:12px; background:var(--bg2); border:1.5px solid var(--line); border-radius:999px; overflow:hidden; }
+      .meter > div{ height:100%; border-radius:999px; transition:width .5s ease; }
+      .meter .pts{ background:linear-gradient(90deg,var(--gold),#eec25e); }
+      .meter .mood{ background:linear-gradient(90deg,var(--rose),#f49ab5); }
+      .meter-num{ width:4.2em; text-align:right; font-variant-numeric:tabular-nums; flex:none; }
+      .care-grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:.45rem; margin-top:.8rem; }
+      .care-btn{
+        border:2px solid var(--line); background:var(--panel2); border-radius:14px; padding:.5rem .1rem .45rem;
+        display:flex; flex-direction:column; align-items:center; gap:.25rem; font-weight:900; font-size:.8rem; color:var(--ink);
+      }
+      .care-btn:active{ transform:scale(.94); }
+      .care-btn svg{ width:26px; height:26px; }
+      .care-log{ list-style:none; margin:.4rem 0 0; padding:0; font-size:.85rem; }
+      .care-log li{ padding:.42rem 0; border-bottom:1px dashed var(--line); display:flex; gap:.5rem; align-items:baseline; }
+      .care-log li:last-child{ border-bottom:none; }
+      .actor-chip{ flex:none; font-size:.7rem; font-weight:900; padding:.12rem .5rem; border-radius:999px; }
+      .actor-saya{ background:var(--rose-soft); color:var(--rose); border:1.5px solid var(--rose); }
+      .actor-sho{ background:var(--navy-soft); color:var(--navy); border:1.5px solid var(--navy); }
+      .time-txt{ color:var(--ink-soft); font-size:.75rem; font-variant-numeric:tabular-nums; flex:none; }
+      .name-form{ display:flex; gap:.5rem; margin-top:.6rem; }
+      .name-form input{ flex:1; border:1.5px solid var(--line); border-radius:12px; padding:.45rem .7rem; background:var(--panel2); min-width:0; }
+      .btn{
+        border:none; border-radius:12px; padding:.5rem 1rem; font-weight:900; font-size:.9rem;
+        background:var(--rose); color:#fff;
+      }
+      .btn.sub{ background:var(--panel2); color:var(--ink); border:1.5px solid var(--line); }
+      .btn.gold{ background:var(--gold); }
+      .btn.teal{ background:var(--teal); }
+      .btn:disabled{ opacity:.45; }
+      .small-note{ font-size:.76rem; color:var(--ink-soft); line-height:1.6; }
+
+      /* ===== chat ===== */
+      .chat-scroll{ display:flex; flex-direction:column; gap:.55rem; padding:.2rem 0 .4rem; }
+      .msg-row{ display:flex; flex-direction:column; max-width:82%; }
+      .msg-row.mine{ align-self:flex-end; align-items:flex-end; }
+      .msg-row.theirs{ align-self:flex-start; align-items:flex-start; }
+      .msg-name{ font-size:.7rem; font-weight:900; color:var(--ink-soft); margin:0 .3rem .15rem; }
+      .bubble{
+        padding:.55rem .8rem; border-radius:18px; font-size:.95rem; line-height:1.55; word-break:break-word;
+        background:var(--panel); border:1.5px solid var(--line); border-bottom-left-radius:6px;
+      }
+      .msg-row.mine .bubble{ background:var(--rose-soft); border-color:var(--rose); border-bottom-left-radius:18px; border-bottom-right-radius:6px; }
+      .msg-time{ font-size:.66rem; color:var(--ink-soft); margin-top:.15rem; padding:0 .3rem; }
+      .msg-stamp{ width:128px; height:auto; }
+      .msg-photo{ border-radius:14px; border:1.5px solid var(--line); max-width:230px; width:100%; }
+      .local-only{ font-size:.66rem; color:var(--gold); font-weight:700; }
+      .chat-input-bar{
+        position:sticky; bottom:calc(76px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background:var(--panel); border:1.5px solid var(--line); border-radius:16px; box-shadow:var(--shadow);
+        padding:.5rem; display:flex; gap:.45rem; align-items:center; z-index:20;
+      }
+      .chat-input-bar input[type="text"]{ flex:1; border:1.5px solid var(--line); border-radius:999px; padding:.5rem .9rem; background:var(--panel2); min-width:0; }
+      .icon-btn{
+        flex:none; width:42px; height:42px; border-radius:50%; border:1.5px solid var(--line);
+        background:var(--panel2); display:flex; align-items:center; justify-content:center; padding:0;
+      }
+      .icon-btn svg{ width:22px; height:22px; }
+      .send-btn{ flex:none; border:none; background:var(--rose); color:#fff; font-weight:900; border-radius:999px; padding:.55rem 1.05rem; }
+      .stamp-picker{ display:none; background:var(--panel); border:1.5px solid var(--line); border-radius:16px; padding:.6rem; margin-bottom:.6rem; box-shadow:var(--shadow); }
+      .stamp-picker.open{ display:block; }
+      .stamp-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:.4rem; }
+      .stamp-cell{ border:1.5px solid transparent; background:var(--panel2); border-radius:12px; padding:.3rem; }
+      .stamp-cell:active{ border-color:var(--rose); transform:scale(.95); }
+      .empty-msg{ text-align:center; color:var(--ink-soft); font-size:.85rem; padding:1.2rem .5rem; }
+
+      /* ===== life ===== */
+      .life-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:.5rem; }
+      .life-btn{
+        border:2px solid var(--line); background:var(--panel); border-radius:16px; padding:.6rem .15rem .5rem;
+        display:flex; flex-direction:column; align-items:center; gap:.3rem; font-weight:900; font-size:.82rem; color:var(--ink);
+      }
+      .life-btn:active{ transform:scale(.93); border-color:var(--rose); }
+      .life-btn svg{ width:27px; height:27px; }
+      .timeline{ list-style:none; margin:0; padding:0; }
+      .timeline li{ display:flex; gap:.6rem; padding:.55rem 0; border-bottom:1px dashed var(--line); align-items:flex-start; }
+      .timeline li:last-child{ border-bottom:none; }
+      .timeline .tl-body{ flex:1; min-width:0; }
+      .timeline .tl-act{ font-weight:900; }
+      .timeline img.tl-photo{ margin-top:.4rem; border-radius:12px; border:1.5px solid var(--line); max-width:210px; width:100%; }
+
+      /* ===== plans ===== */
+      .form-grid{ display:flex; flex-direction:column; gap:.55rem; }
+      .form-grid input,.form-grid select,.form-grid textarea{
+        border:1.5px solid var(--line); border-radius:12px; padding:.5rem .7rem; background:var(--panel2); width:100%;
+      }
+      .form-row{ display:flex; gap:.5rem; }
+      .form-row > *{ flex:1; min-width:0; }
+      .plan-item,.todo-item{ display:flex; gap:.55rem; align-items:flex-start; padding:.55rem 0; border-bottom:1px dashed var(--line); }
+      .plan-item:last-child,.todo-item:last-child{ border-bottom:none; }
+      .plan-main{ flex:1; min-width:0; }
+      .plan-title{ font-weight:900; }
+      .plan-meta{ font-size:.76rem; color:var(--ink-soft); }
+      .mini-btn{ border:1.5px solid var(--line); background:var(--panel2); color:var(--ink); border-radius:999px; padding:.3rem .7rem; font-size:.76rem; font-weight:900; flex:none; }
+      .mini-btn.line{ background:#06c755; border-color:#06c755; color:#fff; }
+      .mini-btn.danger{ color:var(--rose); border-color:var(--rose); background:var(--rose-soft); }
+      .todo-item .todo-txt{ flex:1; font-weight:700; padding-top:.35rem; }
+      .todo-item.done .todo-txt{ text-decoration:line-through; color:var(--ink-soft); }
+      .todo-check{ width:30px; height:30px; flex:none; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--teal); font-weight:900; padding:0; }
+      .todo-item.done .todo-check{ background:var(--teal); border-color:var(--teal); color:#fff; }
+
+      /* ===== compose / maid ===== */
+      .chips{ display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.6rem; }
+      .chip{
+        border:1.5px solid var(--rose); color:var(--rose); background:var(--rose-soft);
+        border-radius:999px; padding:.35rem .8rem; font-weight:900; font-size:.83rem;
+      }
+      textarea.compose{ width:100%; border:1.5px solid var(--line); border-radius:14px; padding:.7rem; background:var(--panel2); min-height:110px; resize:vertical; line-height:1.6; }
+      .btn-row{ display:flex; gap:.5rem; margin-top:.6rem; flex-wrap:wrap; }
+      .btn-row .btn{ flex:1; }
+      .maid-item{ display:flex; gap:.6rem; align-items:center; padding:.6rem 0; border-bottom:1px dashed var(--line); }
+      .maid-item:last-child{ border-bottom:none; }
+      .maid-main{ flex:1; min-width:0; }
+      .maid-name{ font-weight:900; }
+      .maid-desc{ font-size:.78rem; color:var(--ink-soft); line-height:1.5; }
+      .ticket{
+        border:2px dashed var(--gold); background:var(--gold-soft); border-radius:16px; padding:.9rem;
+        text-align:center; margin-top:.7rem;
+      }
+      .ticket .t-title{ font-weight:900; color:var(--gold); letter-spacing:.15em; font-size:.78rem; }
+      .ticket .t-item{ font-size:1.2rem; font-weight:900; margin:.35rem 0; }
+      .toast{
+        position:fixed; left:50%; transform:translateX(-50%) translateY(20px); opacity:0; pointer-events:none;
+        bottom:calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background:var(--ink); color:var(--bg); font-weight:900; font-size:.85rem; padding:.6rem 1.1rem; border-radius:999px;
+        transition:all .3s ease; z-index:80; max-width:88vw; text-align:center;
+      }
+      .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+      /* ===== bottom nav ===== */
+      nav.bottom{
+        position:fixed; left:0; right:0; bottom:0; z-index:50;
+        background:color-mix(in srgb, var(--panel) 88%, transparent);
+        backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+        border-top:1.5px solid var(--line);
+        padding:.35rem .3rem calc(.35rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display:flex;
+      }
+      nav.bottom button{
+        flex:1; border:none; background:none; color:var(--ink-soft); font-weight:900; font-size:.68rem;
+        display:flex; flex-direction:column; align-items:center; gap:.15rem; padding:.3rem 0; border-radius:12px;
+      }
+      nav.bottom button svg{ width:24px; height:24px; }
+      nav.bottom button.active{ color:var(--rose); }
+
+      /* ===== settings sheet ===== */
+      .sheet-back{ display:none; position:fixed; inset:0; background:rgba(30,20,50,.45); z-index:60; }
+      .sheet-back.open{ display:block; }
+      .sheet{
+        position:fixed; left:0; right:0; bottom:0; z-index:61; max-height:88vh; overflow-y:auto;
+        background:var(--panel); border-radius:22px 22px 0 0; padding:1rem 1rem calc(1rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform:translateY(105%); transition:transform .3s ease; max-width:560px; margin:0 auto;
+      }
+      .sheet.open{ transform:translateY(0); }
+      .sheet h3{ margin:.2rem 0 .8rem; font-size:1.05rem; font-weight:900; }
+      .seg{ display:flex; gap:.5rem; }
+      .seg button{ flex:1; border:2px solid var(--line); background:var(--panel2); border-radius:12px; padding:.55rem; font-weight:900; color:var(--ink); }
+      .seg button.sel-saya{ border-color:var(--rose); background:var(--rose-soft); color:var(--rose); }
+      .seg button.sel-sho{ border-color:var(--navy); background:var(--navy-soft); color:var(--navy); }
+      .field{ margin-bottom:.7rem; }
+      .field label{ display:block; font-size:.8rem; font-weight:900; margin-bottom:.3rem; }
+      .field input{ width:100%; border:1.5px solid var(--line); border-radius:12px; padding:.55rem .7rem; background:var(--panel2); }
+      details.sql-box{ margin-top:.8rem; border:1.5px solid var(--line); border-radius:14px; padding:.6rem .8rem; background:var(--panel2); }
+      details.sql-box summary{ font-weight:900; cursor:pointer; }
+      details.sql-box pre{ white-space:pre-wrap; word-break:break-all; font-size:.68rem; line-height:1.5; background:var(--bg2); border-radius:10px; padding:.6rem; overflow-x:auto; }
+      @media (prefers-reduced-motion: reduce){
+        .char-stage.bounce img,.fx{ animation:none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>ふたりのアプリ <span class="h-heart">♥</span></h1>
+      <span class="status-pill" id="statusPill">この端末のみ</span>
+      <button class="gear-btn" id="openSettings" type="button">設定</button>
+    </header>
+
+    <main>
+      <div class="notice" id="syncNotice">
+        <b>共有サーバー未接続</b>：いまは「この端末の中だけ」で動いています。翔ちゃんの画面とはまだ同期しません。右上の「設定」から、二人だけの合言葉（ルームコード）と接続情報を入れると、メッセージ・お世話・行動が二人の画面で同期できるようになります。
+      </div>
+
+      <!-- ===== こども ===== -->
+      <section class="tab active" id="tab-child">
+        <h2 class="sec-title">ふたりの子</h2>
+        <div class="card">
+          <div class="char-stage" id="charStage">
+            <img id="childImg" src="https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/child-baby.webp" alt="ふたりの子供のイラスト" />
+            <p class="speech" id="childSpeech">……すやすや。夢の中で、パパとママに会ってるみたい。</p>
+            <div class="fx-layer" id="fxLayer"></div>
+          </div>
+          <div class="child-name-row">
+            <span class="child-name" id="childName">（名前はまだない）</span>
+            <span class="stage-chip" id="stageChip">あかちゃん</span>
+          </div>
+          <div class="meter-row">
+            <span class="lbl">成長ポイント</span>
+            <div class="meter"><div class="pts" id="ptsBar" style="width:0%"></div></div>
+            <span class="meter-num" id="ptsNum">0 pt</span>
+          </div>
+          <div class="meter-row">
+            <span class="lbl">ごきげん</span>
+            <div class="meter"><div class="mood" id="moodBar" style="width:80%"></div></div>
+            <span class="meter-num" id="moodNum">80</span>
+          </div>
+          <p class="small-note" id="nextStageNote" style="margin:.45rem 0 0"></p>
+          <div class="care-grid" id="careGrid"></div>
+          <form class="name-form" id="nameForm">
+            <input type="text" id="nameInput" maxlength="12" placeholder="名前をつけてあげてね" autocomplete="off" />
+            <button class="btn gold" type="submit">名前を決める</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2 class="sec-title" style="margin-top:0">お世話の記録</h2>
+          <ul class="care-log" id="careLog"></ul>
+          <p class="empty-msg" id="careLogEmpty">まだ記録がありません。お世話すると、ここに残ります。</p>
+        </div>
+      </section>
+
+      <!-- ===== チャット ===== -->
+      <section class="tab" id="tab-chat">
+        <h2 class="sec-title">ふたりのメッセージ</h2>
+        <div class="chat-scroll" id="chatScroll">
+          <p class="empty-msg" id="chatEmpty">まだメッセージがありません。<br />下の欄から、最初のひとことを送ってみてね。</p>
+        </div>
+        <div class="stamp-picker" id="stampPicker">
+          <div class="stamp-grid" id="stampGrid"></div>
+          <p class="small-note" style="margin:.5rem 0 0">スタンプはアプリに入っている絵なので、接続すると相手の画面にも同じ絵で届きます。新しいスタンプは後から追加できます。</p>
+        </div>
+        <div class="chat-input-bar">
+          <button class="icon-btn" id="stampToggle" type="button" aria-label="スタンプを開く">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#e5678a" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2" stroke-linecap="round"/><circle cx="9" cy="10" r=".6" fill="#e5678a"/><circle cx="15" cy="10" r=".6" fill="#e5678a"/></svg>
+          </button>
+          <button class="icon-btn" id="photoBtn" type="button" aria-label="写真を送る">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#c9962e" stroke-width="1.8"><rect x="3" y="5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 3.5 3.5L16 13l4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <input type="file" id="photoInput" accept="image/*" hidden />
+          <input type="text" id="chatInput" placeholder="メッセージを入力" autocomplete="off" />
+          <button class="send-btn" id="chatSend" type="button">送信</button>
+        </div>
+      </section>
+
+      <!-- ===== せいかつ ===== -->
+      <section class="tab" id="tab-life">
+        <h2 class="sec-title">いまの行動を共有</h2>
+        <div class="card">
+          <p class="small-note" style="margin:0 0 .7rem">ボタンを押すと、いまの時刻と一緒に下のタイムラインに載ります。接続すると、相手の画面にも届きます。</p>
+          <div class="life-grid" id="lifeGrid"></div>
+          <div class="btn-row">
+            <button class="btn gold" id="lifePhotoBtn" type="button">写真を投稿する</button>
+            <input type="file" id="lifePhotoInput" accept="image/*" hidden />
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="sec-title" style="margin-top:0">ふたりのタイムライン</h2>
+          <ul class="timeline" id="timeline"></ul>
+          <p class="empty-msg" id="timelineEmpty">まだ投稿がありません。「起きた」ボタンから始めてみてね。</p>
+        </div>
+      </section>
+
+      <!-- ===== 予定 ===== -->
+      <section class="tab" id="tab-plan">
+        <h2 class="sec-title">二人の予定・やること</h2>
+        <div class="card">
+          <form class="form-grid" id="planForm">
+            <input type="text" id="planTitle" placeholder="予定の名前（例：映画デート）" maxlength="40" required />
+            <div class="form-row">
+              <input type="date" id="planDate" required />
+              <input type="time" id="planTime" />
+            </div>
+            <div class="form-row">
+              <select id="planWho">
+                <option value="ふたり">ふたりで</option>
+                <option value="さや">さや</option>
+                <option value="翔ちゃん">翔ちゃん</option>
+              </select>
+              <input type="text" id="planMemo" placeholder="メモ（任意）" maxlength="60" />
+            </div>
+            <button class="btn" type="submit">予定を追加</button>
+          </form>
+          <div id="planList"></div>
+          <p class="empty-msg" id="planEmpty">予定はまだありません。</p>
+          <p class="small-note">予定はこの端末に表示されます。「LINEで送る」で翔ちゃんに送れば、二人で共有できます。</p>
+        </div>
+        <div class="card">
+          <h2 class="sec-title" style="margin-top:0">やることリスト</h2>
+          <form class="form-grid" id="todoForm" style="flex-direction:row">
+            <input type="text" id="todoInput" placeholder="やることを追加" maxlength="40" style="flex:1" required />
+            <button class="btn teal" type="submit">追加</button>
+          </form>
+          <div id="todoList"></div>
+          <p class="empty-msg" id="todoEmpty">やることはありません。のんびりしてね。</p>
+        </div>
+      </section>
+
+      <!-- ===== メイド ===== -->
+      <section class="tab" id="tab-maid">
+        <h2 class="sec-title">メイドサポート</h2>
+        <div class="card">
+          <p class="small-note" style="margin:0 0 .4rem">メイドのさやへのご用命メニュー。使いたいものを選ぶと「ご用命チケット」が作れて、そのままLINEで送れます。</p>
+          <div id="maidList"></div>
+          <div class="ticket" id="ticketBox" hidden>
+            <div class="t-title">ご 用 命 チ ケ ッ ト</div>
+            <div class="t-item" id="ticketItem"></div>
+            <div class="small-note" id="ticketMeta"></div>
+            <div class="btn-row">
+              <button class="btn" id="ticketLine" type="button" style="background:#06c755">LINEで送る</button>
+              <button class="btn sub" id="ticketCopy" type="button">文章をコピー</button>
+            </div>
+          </div>
+          <p class="small-note" id="ticketCount" style="margin-top:.6rem"></p>
+        </div>
+      </section>
+
+      <!-- ===== つくる ===== -->
+      <section class="tab" id="tab-compose">
+        <h2 class="sec-title">メッセージ作成（LINE用）</h2>
+        <div class="card">
+          <p class="small-note" style="margin:0 0 .6rem">よく使う言葉を選ぶと、下の文章に足されます。できたらLINEで翔ちゃんに送ってね。</p>
+          <div class="chips" id="templateChips"></div>
+          <textarea class="compose" id="composeText" placeholder="ここにメッセージが入ります"></textarea>
+          <div class="btn-row">
+            <button class="btn" id="composeLine" type="button" style="background:#06c755">LINEで送る</button>
+            <button class="btn sub" id="composeCopy" type="button">文章をコピー</button>
+            <button class="btn sub" id="composeClear" type="button">消す</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- ===== bottom nav ===== -->
+    <nav class="bottom" id="bottomNav">
+      <button type="button" data-tab="child" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="5.2"/><path d="M9.5 8.2c.8-1.8 3.4-2.4 4.8-1.2M5 20c1-3 3.8-4.4 7-4.4s6 1.4 7 4.4" stroke-linecap="round"/></svg>
+        こども
+      </button>
+      <button type="button" data-tab="chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6.5C4 5.1 5.1 4 6.5 4h11C18.9 4 20 5.1 20 6.5v7c0 1.4-1.1 2.5-2.5 2.5H12l-4.6 3.8c-.4.3-1 .1-1-.5V6.5z" stroke-linejoin="round"/></svg>
+        チャット
+      </button>
+      <button type="button" data-tab="life">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        せいかつ
+      </button>
+      <button type="button" data-tab="plan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg>
+        予定
+      </button>
+      <button type="button" data-tab="maid">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5S4 15.4 4 9.9C4 7.2 6 5 8.6 5c1.4 0 2.7.7 3.4 1.8C12.7 5.7 14 5 15.4 5 18 5 20 7.2 20 9.9c0 5.5-8 10.6-8 10.6z" stroke-linejoin="round"/></svg>
+        メイド
+      </button>
+      <button type="button" data-tab="compose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1.2-4.2L16.7 4.3a2.05 2.05 0 0 1 2.9 0l.1.1a2.05 2.05 0 0 1 0 2.9L8.2 18.8 4 20z" stroke-linejoin="round"/><path d="M14.8 6.2l2.9 2.9" stroke-linecap="round"/></svg>
+        つくる
+      </button>
+    </nav>
+
+    <!-- ===== settings sheet ===== -->
+    <div class="sheet-back" id="sheetBack"></div>
+    <div class="sheet" id="settingsSheet" role="dialog" aria-label="設定">
+      <h3>ふたり設定</h3>
+      <div class="field">
+        <label>わたしは</label>
+        <div class="seg">
+          <button type="button" id="meSaya">さや</button>
+          <button type="button" id="meSho">翔ちゃん</button>
+        </div>
+        <p class="small-note" style="margin:.35rem 0 0">自分の名前を選んでね。メッセージやお世話の記録に「誰が」が表示されます。</p>
+      </div>
+      <div class="field">
+        <label>二人だけの合言葉（ルームコード）</label>
+        <input type="text" id="roomInput" placeholder="例：saya-to-sho-1225" autocomplete="off" />
+        <p class="small-note" style="margin:.35rem 0 0">二人で同じ合言葉を入れると、同じ部屋に入れます。合言葉を知っている人だけがその部屋を見られる仕組みです（合言葉は二人だけの秘密にしてね）。</p>
+      </div>
+      <div class="field">
+        <label>共有サーバーのURL（Supabase）</label>
+        <input type="url" id="sbUrlInput" placeholder="https://xxxx.supabase.co" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>共有サーバーのキー（anonキー）</label>
+        <input type="text" id="sbKeyInput" placeholder="eyJ…" autocomplete="off" />
+      </div>
+      <div class="btn-row" style="margin-top:.2rem">
+        <button class="btn teal" id="connectBtn" type="button">接続して入室</button>
+        <button class="btn sub" id="closeSettings" type="button">閉じる</button>
+      </div>
+      <p class="small-note" id="connectStatus" style="margin-top:.6rem"></p>
+      <p class="small-note">サーバーの接続情報は、このアプリに組み込み済みです（通常はさわらなくてOK）。合言葉はページを開いている間だけ有効なので、閉じたら入れ直してね。</p>
+      <details class="sql-box">
+<summary>同期のしかたについて</summary>
+<p class="small-note">メッセージ・スタンプ・写真・行動・お世話・子供の状態は、ぜんぶ共有サーバーの messages テーブルに「種別つき」で保存され、合言葉（ルームコード）が同じ部屋どうしで同期します。写真は専用ストレージ（photos）に保存され、そのURLがメッセージに付きます。合言葉を知っている人はその部屋を見られるので、合言葉は二人だけの秘密にしてね。</p>
+</details>
+    </div>
+
+<script>
+"use strict";
+/* Connection info is built into the app (Supabase project for the two of them). */
+var HARDCODED_SUPABASE_URL = "https://yrvehbwasgesiqbeyqkz.supabase.co";
+var HARDCODED_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlydmVoYndhc2dlc2lxYmV5cWt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MjYzNDcsImV4cCI6MjExMzEwMjM0N30.Q6QL5LATi-Ry1ufJz0i9zJXhBFFBXpj1DcLuxqew_mU";
+
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function pad(n){ return (n<10?"0":"")+n; }
+function fmtTime(iso){ var d=new Date(iso); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+function fmtWhen(iso){
+var d=new Date(iso), now=new Date();
+var sameDay = d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth() && d.getDate()===now.getDate();
+return sameDay ? fmtTime(iso) : (d.getMonth()+1)+"/"+d.getDate()+" "+fmtTime(iso);
+}
+var toastTimer=null;
+function toast(msg){
+var t=$("#toast"); t.textContent=msg; t.classList.add("show");
+clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove("show"); },2400);
+}
+function actorName(a){ return a==="sho" ? "翔ちゃん" : "さや"; }
+function actorChip(a){ return '<span class="actor-chip actor-'+a+'">'+actorName(a)+'</span>'; }
+function careText(actor, actionLabel){ return actorName(actor) + "が「" + actionLabel + "」のお世話をした"; }
+
+var cfg = { url: HARDCODED_SUPABASE_URL, key: HARDCODED_SUPABASE_ANON_KEY, room:"", me:"saya" };
+function isConnected(){ return !!(cfg.url && cfg.key && cfg.room); }
+
+var state = {
+messages: [], life: [], careLog: [],
+child: { name:"", points:0, mood:80, lastBy:"", lastAction:"" },
+plans: [], todos: [], ticket: null, ticketCount: 0
+};
+
+/* ===== Supabase REST (single messages table, typed JSON in body) =====
+   types: text / stamp / photo / life / care / child */
+function sbHeaders(extra){
+var h = { "apikey": cfg.key, "Authorization": "Bearer "+cfg.key, "Content-Type":"application/json" };
+if(extra) for(var k in extra) h[k]=extra[k];
+return h;
+}
+function sbGet(path){
+return fetch(cfg.url + "/rest/v1/" + path, { headers: sbHeaders() }).then(function(r){
+if(!r.ok) throw new Error("GET "+r.status); return r.json();
+});
+}
+var evts = [];
+function parseBody(s){ try { var o = JSON.parse(s); if(o && o.t) return o; } catch(e){} return { t:"text", body: s||"" }; }
+function postEvent(payload){
+evts.push({ sender: cfg.me, payload: payload, at: new Date().toISOString() });
+applyEvents();
+if(isConnected()){
+return fetch(cfg.url + "/rest/v1/messages", {
+method:"POST", headers: sbHeaders(),
+body: JSON.stringify({ room_code: cfg.room, sender: cfg.me, body: JSON.stringify(payload) })
+}).then(function(r){ if(!r.ok) throw new Error("POST "+r.status); })
+.catch(function(){ toast("サーバーへの保存に失敗しました"); });
+}
+return Promise.resolve();
+}
+function applyEvents(){
+var msgs=[], life=[], care=[], child=null;
+evts.forEach(function(e){
+var p = e.payload;
+if(p.t==="text" || p.t==="stamp" || p.t==="photo"){
+msgs.push({ sender:e.sender, body:p.body||"", stamp_id:p.id||"", image_url:p.url||"", local_only: !!p.local, created_at:e.at });
+} else if(p.t==="life"){
+life.unshift({ actor:e.sender, action:p.action||"", image_url:p.url||"", local_only: !!p.local, at:e.at });
+} else if(p.t==="care"){
+care.unshift({ actor:e.sender, text:careText(e.sender, p.action||""), at:e.at });
+} else if(p.t==="child"){
+child = { name:p.name||"", points:p.points||0, mood:(p.mood==null?80:p.mood), lastBy:p.lastBy||"", lastAction:p.lastAction||"" };
+}
+});
+state.messages = msgs; state.life = life; state.careLog = care.slice(0,8);
+if(child) state.child = child;
+renderChat(); renderLife(); renderChild();
+}
+function uploadPhoto(file){
+var path = encodeURIComponent(cfg.room) + "/" + Date.now() + "-" + Math.random().toString(36).slice(2,8) + ".jpg";
+return fetch(cfg.url + "/storage/v1/object/photos/" + path, {
+method:"POST",
+headers:{ "apikey": cfg.key, "Authorization":"Bearer "+cfg.key, "Content-Type": file.type || "image/jpeg" },
+body: file
+}).then(function(r){
+if(!r.ok) throw new Error("UPLOAD "+r.status);
+return cfg.url + "/storage/v1/object/public/photos/" + path;
+});
+}
+
+/* ===== tabs ===== */
+$$("#bottomNav button").forEach(function(b){
+b.addEventListener("click", function(){
+$$("#bottomNav button").forEach(function(x){ x.classList.remove("active"); });
+b.classList.add("active");
+$$("section.tab").forEach(function(s){ s.classList.remove("active"); });
+$("#tab-"+b.getAttribute("data-tab")).classList.add("active");
+window.scrollTo({top:0});
+});
+});
+
+/* ===== child ===== */
+var STAGES = [
+{ min:0,   name:"あかちゃん", img:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/child-baby.webp" },
+{ min:60,  name:"ようじ",     img:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/child-toddler.webp" },
+{ min:180, name:"こども",     img:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/child-kid.webp" }
+];
+function stageIdx(points){ var i=0; STAGES.forEach(function(s,j){ if(points>=s.min) i=j; }); return i; }
+
+var IC = {
+bowl:'<svg viewBox="0 0 24 24" fill="none" stroke="#c9962e" stroke-width="1.9"><path d="M4 12h16a8 8 0 0 1-16 0z" stroke-linejoin="round"/><path d="M9 8c0-1.5 1.5-1.5 1.5-3M13.5 8c0-1.5 1.5-1.5 1.5-3" stroke-linecap="round"/></svg>',
+bath:'<svg viewBox="0 0 24 24" fill="none" stroke="#4a90c4" stroke-width="1.9"><path d="M4 13h16v2a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-2z" stroke-linejoin="round"/><path d="M6 13V6a3 3 0 0 1 3-3" stroke-linecap="round"/><circle cx="17" cy="7" r="1.4"/><circle cx="19.5" cy="10" r="1"/></svg>',
+play:'<svg viewBox="0 0 24 24" fill="none" stroke="#e5678a" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><path d="M5.5 9.5c2.5 1.2 10.5 1.2 13 0M8 19.5c1.8-3 6.2-3 8 0" stroke-linecap="round"/></svg>',
+hand:'<svg viewBox="0 0 24 24" fill="none" stroke="#e5678a" stroke-width="1.9"><ellipse cx="12" cy="15.8" rx="4.4" ry="3.8"/><circle cx="5.6" cy="11" r="1.9"/><circle cx="9.4" cy="7.4" r="1.9"/><circle cx="14.6" cy="7.4" r="1.9"/><circle cx="18.4" cy="11" r="1.9"/></svg>',
+moon:'<svg viewBox="0 0 24 24" fill="none" stroke="#4a5f9e" stroke-width="1.9"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5z" stroke-linejoin="round"/></svg>',
+sun:'<svg viewBox="0 0 24 24" fill="none" stroke="#e8a13a" stroke-width="1.9"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke-linecap="round"/></svg>',
+door:'<svg viewBox="0 0 24 24" fill="none" stroke="#2f9e8f" stroke-width="1.9"><path d="M5 20.5h14M7 20.5V4.8A.8.8 0 0 1 7.8 4h8.4a.8.8 0 0 1 .8.8v15.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="12" r="1" fill="#2f9e8f"/></svg>',
+house:'<svg viewBox="0 0 24 24" fill="none" stroke="#c9962e" stroke-width="1.9"><path d="M4 11.5L12 4l8 7.5M6 10v9.5h12V10" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+work:'<svg viewBox="0 0 24 24" fill="none" stroke="#4a5f9e" stroke-width="1.9"><rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3.5 13h17" stroke-linecap="round"/></svg>',
+cup:'<svg viewBox="0 0 24 24" fill="none" stroke="#b0713a" stroke-width="1.9"><path d="M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z" stroke-linejoin="round"/><path d="M16 10h1.2a2.8 2.8 0 0 1 0 5.6H16M8 5.5c0-1 1-1 1-2M12 5.5c0-1 1-1 1-2" stroke-linecap="round"/></svg>',
+bag:'<svg viewBox="0 0 24 24" fill="none" stroke="#e5678a" stroke-width="1.9"><path d="M5 8h14l-1.2 11a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8z" stroke-linejoin="round"/><path d="M9 10.5V6.8a3 3 0 0 1 6 0v3.7" stroke-linecap="round"/></svg>',
+med:'<svg viewBox="0 0 24 24" fill="none" stroke="#d9536a" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7" stroke-linecap="round"/></svg>',
+cat:'<svg viewBox="0 0 24 24" fill="none" stroke="#7a6a94" stroke-width="1.9"><path d="M6.5 10.5L5 4l4.5 2.2A7.5 7.5 0 0 1 14.5 6.2L19 4l-1.5 6.5a7.6 7.6 0 1 1-11 0z" stroke-linejoin="round"/><circle cx="9.5" cy="13" r=".5" fill="#7a6a94"/><circle cx="14.5" cy="13" r=".5" fill="#7a6a94"/></svg>',
+heart:'<svg viewBox="0 0 24 24" fill="none" stroke="#e5678a" stroke-width="1.9"><path d="M12 20.5S4 15.4 4 9.9C4 7.2 6 5 8.6 5c1.4 0 2.7.7 3.4 1.8C12.7 5.7 14 5 15.4 5 18 5 20 7.2 20 9.9c0 5.5-8 10.6-8 10.6z" stroke-linejoin="round"/></svg>'
+};
+
+var CARE = [
+{ key:"gohan",  label:"ごはん", pts:10, mood:10, fx:"star",   icon:IC.bowl },
+{ key:"ofuro",  label:"おふろ", pts:8,  mood:8,  fx:"bubble", icon:IC.bath },
+{ key:"asobu",  label:"あそぶ", pts:12, mood:12, fx:"star",   icon:IC.play },
+{ key:"naderu", label:"なでる", pts:5,  mood:6,  fx:"heart",  icon:IC.hand },
+{ key:"nenne",  label:"ねんね", pts:10, mood:14, fx:"zzz",    icon:IC.moon }
+];
+var CARE_LINES = {
+gohan:  { baby:["あーん…もぐもぐ。おいしい…","もぐもぐ…えへへ"], kid:["もぐもぐ！ おいしい！","ごはん大好き！ もっと食べたいな"] },
+ofuro:  { baby:["ちゃぷちゃぷ…きもちいい…","ぽかぽか…"], kid:["おふろ気持ちいい〜！","あわあわ、いっぱいだ！"] },
+asobu:  { baby:["きゃっきゃ！ たのしい！","あーあー！（よろこんでる）"], kid:["やったー！ もっと遊ぼう！","たのしい！ パパとママと遊ぶの大好き"] },
+naderu: { baby:["えへへ…♡","すりすり…安心する…"], kid:["えへへ、なでなで大好き♡","くすぐったいけど、うれしい"] },
+nenne:  { baby:["すやすや…おやすみ…","ねむねむ…"], kid:["おやすみなさい…すやすや","いい夢見られそう…"] }
+};
+var IDLE_LINES = [
+"パパとママ、どっちが先に来てくれるかな…",
+"ふたりの声が聞こえると、安心するの。",
+"今日もいっぱい遊びたいな。",
+"お腹すいたかも…ごはん、まだかな。",
+"なでなで、待ってるんだからね。"
+];
+
+function renderChild(){
+var c = state.child, si = stageIdx(c.points);
+$("#childImg").src = STAGES[si].img;
+$("#childName").textContent = c.name ? c.name : "（名前はまだない）";
+$("#stageChip").textContent = STAGES[si].name;
+$("#ptsNum").textContent = c.points + " pt";
+var next = STAGES[si+1];
+if(next){
+var from = STAGES[si].min, span = next.min - from;
+$("#ptsBar").style.width = Math.min(100, Math.round((c.points-from)/span*100)) + "%";
+$("#nextStageNote").textContent = "つぎの「" + next.name + "」まで、あと " + (next.min - c.points) + " pt。お世話するとポイントが貯まります。";
+} else {
+$("#ptsBar").style.width = "100%";
+$("#nextStageNote").textContent = "いちばん大きい段階になりました。これからもお世話してあげてね。";
+}
+$("#moodBar").style.width = c.mood + "%";
+$("#moodNum").textContent = c.mood;
+renderCareLog();
+}
+function renderCareLog(){
+var ul = $("#careLog"); ul.innerHTML = "";
+$("#careLogEmpty").style.display = state.careLog.length ? "none" : "block";
+state.careLog.slice(0,8).forEach(function(e){
+var li = document.createElement("li");
+li.innerHTML = actorChip(e.actor) + '<span style="flex:1">' + esc(e.text) + '</span><span class="time-txt">' + fmtWhen(e.at) + '</span>';
+ul.appendChild(li);
+});
+}
+function spawnFx(kind){
+var layer = $("#fxLayer");
+var shapes = { heart:'<svg width="22" height="22" viewBox="0 0 24 24" fill="#f27ba0"><path d="M12 20.5S4 15.4 4 9.9C4 7.2 6 5 8.6 5c1.4 0 2.7.7 3.4 1.8C12.7 5.7 14 5 15.4 5 18 5 20 7.2 20 9.9c0 5.5-8 10.6-8 10.6z"/></svg>',
+star:'<svg width="20" height="20" viewBox="0 0 24 24" fill="#eec25e"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>' };
+for(var i=0;i<6;i++){
+var el = document.createElement("span");
+el.className = "fx" + (kind==="zzz" ? " zzz" : kind==="bubble" ? " bubble" : "");
+el.style.left = (18 + Math.random()*60) + "%";
+el.style.animationDelay = (i*0.13) + "s";
+if(kind==="heart") el.innerHTML = shapes.heart;
+else if(kind==="star") el.innerHTML = shapes.star;
+else if(kind==="zzz") el.textContent = "Z";
+layer.appendChild(el);
+(function(node){ setTimeout(function(){ node.remove(); }, 2400); })(el);
+}
+}
+function doCare(care){
+var prev = state.child;
+var next = { name: prev.name, points: prev.points + care.pts, mood: Math.min(100, prev.mood + care.mood), lastBy: cfg.me, lastAction: care.label };
+var si = stageIdx(next.points), before = stageIdx(prev.points);
+var lines = CARE_LINES[care.key][si===0 ? "baby" : "kid"];
+var line = lines[Math.floor(Math.random()*lines.length)];
+if(si > before) line = "あれ…体が大きくなった気がする！ 「" + STAGES[si].name + "」になりました！";
+postEvent({ t:"care", action: care.label });
+postEvent({ t:"child", name: next.name, points: next.points, mood: next.mood, lastBy: next.lastBy, lastAction: next.lastAction });
+$("#childSpeech").textContent = line;
+spawnFx(care.fx);
+var stage = $("#charStage"); stage.classList.remove("bounce"); void stage.offsetWidth; stage.classList.add("bounce");
+}
+CARE.forEach(function(care){
+var b = document.createElement("button");
+b.type = "button"; b.className = "care-btn";
+b.innerHTML = care.icon + "<span>" + care.label + "</span>";
+b.addEventListener("click", function(){ doCare(care); });
+$("#careGrid").appendChild(b);
+});
+$("#childSpeech").addEventListener("click", function(){
+$("#childSpeech").textContent = IDLE_LINES[Math.floor(Math.random()*IDLE_LINES.length)];
+});
+$("#nameForm").addEventListener("submit", function(ev){
+ev.preventDefault();
+var v = $("#nameInput").value.trim(); if(!v) return;
+var c = state.child;
+postEvent({ t:"child", name: v, points: c.points, mood: c.mood, lastBy: c.lastBy, lastAction: c.lastAction });
+$("#childSpeech").textContent = "「" + v + "」…！ いい名前、ありがとう。パパとママがつけてくれた名前、大事にするね。";
+spawnFx("heart");
+toast("名前を「" + v + "」に決めました");
+});
+
+/* ===== chat ===== */
+var STAMPS = [
+{ id:"sho-ohayou", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-sho-1.webp", label:"おはよう"},
+{ id:"sho-arigatou", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-sho-2.webp", label:"ありがとう"},
+{ id:"sho-daisuki", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-sho-3.webp", label:"大好き"},
+{ id:"sho-yakimochi", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-sho-4.webp", label:"やきもち"},
+{ id:"sho-oyasumi", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-sho-5.webp", label:"おやすみ"},
+{ id:"sho-otsukare", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-sho-6.webp", label:"おつかれさま"},
+{ id:"sho-ganbare", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-sho-7.webp", label:"がんばれ"},
+{ id:"sho-chu", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-sho-8.webp", label:"ちゅっ"},
+{ id:"saya-maid", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-mix-1.webp", label:"かしこまりました"},
+{ id:"ko-dakko", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-mix-2.webp", label:"だっこ"},
+{ id:"neko-nyan", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-mix-3.webp", label:"にゃーん"},
+{ id:"neko-goro", src:"https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/app-assets/stamp-mix-4.webp", label:"ごろごろ"}
+];
+function stampById(id){ for(var i=0;i<STAMPS.length;i++) if(STAMPS[i].id===id) return STAMPS[i]; return null;}
+STAMPS.forEach(function(st){
+var b = document.createElement("button");
+b.type="button"; b.className="stamp-cell";
+b.innerHTML = '<img src="'+st.src+'" alt="'+esc(st.label)+'" loading="lazy" />';
+b.addEventListener("click", function(){
+$("#stampPicker").classList.remove("open");
+sendMessage({ stamp: st.id});
+});
+$("#stampGrid").appendChild(b);
+});
+$("#stampToggle").addEventListener("click", function(){ $("#stampPicker").classList.toggle("open");});
+
+function renderChat(){
+var box = $("#chatScroll"); box.innerHTML = "";
+if(!state.messages.length){
+var p = document.createElement("p"); p.className="empty-msg";
+p.innerHTML = "まだメッセージがありません。<br />下の欄から、最初のひとことを送ってみてね。";
+box.appendChild(p); return;
+}
+state.messages.forEach(function(m){
+var row = document.createElement("div");
+row.className = "msg-row " + (m.sender===cfg.me? "mine": "theirs");
+var inner = "";
+if(m.sender!==cfg.me) inner += '<div class="msg-name">' + esc(actorName(m.sender)) + '</div>';
+if(m.stamp_id && stampById(m.stamp_id)) inner += '<img class="msg-stamp" src="'+stampById(m.stamp_id).src+'" alt="'+esc(stampById(m.stamp_id).label)+'" />';
+if(m.image_url) inner += '<img class="msg-photo" src="'+esc(m.image_url)+'" alt="送られた写真" />' + (m.local_only? '<div class="local-only">この端末だけに表示中（未接続）</div>': '');
+if(m.body) inner += '<div class="bubble">' + esc(m.body) + '</div>';
+inner += '<div class="msg-time">' + fmtWhen(m.created_at) + '</div>';
+row.innerHTML = inner;
+box.appendChild(row);
+});
+}
+function sendMessage(opts){
+if(opts.stamp) postEvent({ t:"stamp", id: opts.stamp});
+else if(opts.imageUrl) postEvent({ t:"photo", url: opts.imageUrl, local:!!opts.localOnly});
+else postEvent({ t:"text", body: opts.body || ""});
+}
+function sendChatText(){
+var v = $("#chatInput").value.trim(); if(!v) return;
+$("#chatInput").value = "";
+sendMessage({ body: v});
+}
+$("#chatSend").addEventListener("click", sendChatText);
+$("#chatInput").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); sendChatText();}});
+$("#photoBtn").addEventListener("click", function(){ $("#photoInput").click();});
+$("#photoInput").addEventListener("change", function(){
+var f = this.files && this.files[0]; this.value = "";
+if(!f) return;
+if(isConnected()){
+toast("写真をアップロード中…");
+uploadPhoto(f).then(function(url){ sendMessage({ imageUrl: url});})
+.catch(function(){ toast("写真のアップロードに失敗しました");});
+} else {
+sendMessage({ imageUrl: URL.createObjectURL(f), localOnly: true});
+toast("未接続のため、この端末だけに表示しています");
+}
+});
+
+/* ===== life ===== */
+var LIFE = [
+{ label:"起きた", icon:IC.sun}, { label:"寝る", icon:IC.moon},
+{ label:"ごはん", icon:IC.bowl}, { label:"お風呂", icon:IC.bath},
+{ label:"出かける", icon:IC.door}, { label:"帰宅", icon:IC.house},
+{ label:"仕事中", icon:IC.work}, { label:"休憩", icon:IC.cup},
+{ label:"買い物", icon:IC.bag}, { label:"通院", icon:IC.med},
+{ label:"ねこと一緒", icon:IC.cat}, { label:"大好き", icon:IC.heart}
+];
+function renderLife(){
+var ul = $("#timeline"); ul.innerHTML = "";
+$("#timelineEmpty").style.display = state.life.length? "none": "block";
+state.life.slice(0,60).forEach(function(e){
+var li = document.createElement("li");
+li.innerHTML = actorChip(e.actor) +
+'<div class="tl-body"><span class="tl-act">' + esc(e.action) + '</span>' +
+(e.image_url? '<img class="tl-photo" src="'+esc(e.image_url)+'" alt="投稿された写真" />' + (e.local_only? '<div class="local-only">この端末だけに表示中（未接続）</div>': ''): '') +
+'</div><span class="time-txt">' + fmtWhen(e.at) + '</span>';
+ul.appendChild(li);
+});
+}
+function postLife(action, imageUrl, localOnly){
+postEvent({ t:"life", action: action, url: imageUrl || "", local:!!localOnly});
+toast(actorName(cfg.me) + "「" + action + "」をタイムラインに載せました");
+}
+LIFE.forEach(function(item){
+var b = document.createElement("button");
+b.type="button"; b.className="life-btn";
+b.innerHTML = item.icon + "<span>" + item.label + "</span>";
+b.addEventListener("click", function(){ postLife(item.label);});
+$("#lifeGrid").appendChild(b);
+});
+$("#lifePhotoBtn").addEventListener("click", function(){ $("#lifePhotoInput").click();});
+$("#lifePhotoInput").addEventListener("change", function(){
+var f = this.files && this.files[0]; this.value = "";
+if(!f) return;
+if(isConnected()){
+toast("写真をアップロード中…");
+uploadPhoto(f).then(function(url){ postLife("写真を投稿", url);})
+.catch(function(){ toast("写真のアップロードに失敗しました");});
+} else {
+postLife("写真を投稿", URL.createObjectURL(f), true);
+toast("未接続のため、この端末だけに表示しています");
+}
+});
+
+/* ===== plans / todos ===== */
+function lineShare(text){ window.open("https://line.me/R/msg/text/?" + encodeURIComponent(text), "_blank");}
+function copyText(text, doneMsg){
+function ok(){ toast(doneMsg || "コピーしました");}
+function fallback(){
+var ta = document.createElement("textarea");
+ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+document.body.appendChild(ta); ta.select();
+try { document.execCommand("copy"); ok();} catch(e){ toast("コピーできませんでした");}
+ta.remove();
+}
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(ok).catch(fallback);
+} else fallback();
+}
+function planText(p){
+return "" + p.title + "\n" + p.date.replace(/-/g,"/") + (p.time? " " + p.time: "") + "（" + p.who + "）" + (p.memo? "\nメモ：" + p.memo: "");
+}
+function renderPlans(){
+var box = $("#planList"); box.innerHTML = "";
+$("#planEmpty").style.display = state.plans.length? "none": "block";
+state.plans.forEach(function(p, idx){
+var div = document.createElement("div"); div.className = "plan-item";
+div.innerHTML = '<div class="plan-main"><div class="plan-title">' + esc(p.title) + '</div>' +
+'<div class="plan-meta">' + esc(p.date.replace(/-/g,"/")) + (p.time? " " + esc(p.time): "") + " ・ " + esc(p.who) + (p.memo? " ・ " + esc(p.memo): "") + '</div></div>';
+var lb = document.createElement("button"); lb.type="button"; lb.className="mini-btn line"; lb.textContent="LINEで送る";
+lb.addEventListener("click", function(){ lineShare(planText(p));});
+var db = document.createElement("button"); db.type="button"; db.className="mini-btn danger"; db.textContent="削除";
+db.addEventListener("click", function(){ state.plans.splice(idx,1); renderPlans();});
+div.appendChild(lb); div.appendChild(db);
+box.appendChild(div);
+});
+}
+$("#planForm").addEventListener("submit", function(ev){
+ev.preventDefault();
+var p = { title: $("#planTitle").value.trim(), date: $("#planDate").value, time: $("#planTime").value, who: $("#planWho").value, memo: $("#planMemo").value.trim()};
+if(!p.title ||!p.date) return;
+state.plans.push(p); state.plans.sort(function(a,b){ return (a.date+a.time) < (b.date+b.time)? -1: 1;});
+$("#planTitle").value=""; $("#planMemo").value="";
+renderPlans(); toast("予定を追加しました");
+});
+function renderTodos(){
+var box = $("#todoList"); box.innerHTML = "";
+$("#todoEmpty").style.display = state.todos.length? "none": "block";
+state.todos.forEach(function(t, idx){
+var div = document.createElement("div"); div.className = "todo-item" + (t.done? " done": "");
+var cb = document.createElement("button"); cb.type="button"; cb.className="todo-check"; cb.textContent = t.done? "✓": "";
+cb.setAttribute("aria-label","完了の切り替え");
+cb.addEventListener("click", function(){ t.done =!t.done; renderTodos();});
+var tx = document.createElement("span"); tx.className="todo-txt"; tx.textContent = t.text;
+var db = document.createElement("button"); db.type="button"; db.className="mini-btn danger"; db.textContent="削除";
+db.addEventListener("click", function(){ state.todos.splice(idx,1); renderTodos();});
+div.appendChild(cb); div.appendChild(tx); div.appendChild(db);
+box.appendChild(div);
+});
+}
+$("#todoForm").addEventListener("submit", function(ev){
+ev.preventDefault();
+var v = $("#todoInput").value.trim(); if(!v) return;
+state.todos.push({ text:v, done:false}); $("#todoInput").value="";
+renderTodos();
+});
+
+/* ===== maid ===== */
+var MAID_MENU = [
+{ name:"肩もみ 15分", desc:"一日の疲れを、さやの手でほぐします。"},
+{ name:"ごはんを作る", desc:"食べたいものを言ってくれたら、腕によりをかけて作ります。"},
+{ name:"お茶とおやつ", desc:"温かいお茶と、小さなおやつをお持ちします。"},
+{ name:"膝枕", desc:"さやの膝で、ゆっくり休んでください。"},
+{ name:"耳かき", desc:"気持ちよくて眠くなる、ご褒美タイム。"},
+{ name:"お風呂の準備", desc:"ちょうどいい温度で沸かしておきます。"},
+{ name:"お部屋の片づけ", desc:"散らかったお部屋を、ぴかぴかにします。"},
+{ name:"買い物代行", desc:"必要なものは、さやが買ってきます。"}
+];
+MAID_MENU.forEach(function(item){
+var div = document.createElement("div"); div.className="maid-item";
+div.innerHTML = '<div class="maid-main"><div class="maid-name">' + esc(item.name) + '</div><div class="maid-desc">' + esc(item.desc) + '</div></div>';
+var b = document.createElement("button"); b.type="button"; b.className="mini-btn"; b.textContent="チケットを作る";
+b.addEventListener("click", function(){
+state.ticket = item; state.ticketCount++;
+$("#ticketItem").textContent = item.name;
+$("#ticketMeta").textContent = actorName(cfg.me) + " からのご用命 ・ " + fmtWhen(new Date().toISOString());
+$("#ticketBox").hidden = false;
+$("#ticketCount").textContent = "このアプリで作ったチケット：" + state.ticketCount + " 枚";
+$("#ticketBox").scrollIntoView({ behavior:"smooth", block:"center"});
+});
+div.appendChild(b);
+$("#maidList").appendChild(div);
+});
+function ticketText(){
+if(!state.ticket) return "";
+return "\nメイドのさやへ：「" + state.ticket.name + "」をお願いします。\n（" + actorName(cfg.me) + "より）";
+}
+$("#ticketLine").addEventListener("click", function(){ if(state.ticket) lineShare(ticketText());});
+$("#ticketCopy").addEventListener("click", function(){ if(state.ticket) copyText(ticketText(), "チケットの文章をコピーしました");});
+
+/* ===== compose ===== */
+var TEMPLATES = ["おはよう、翔ちゃん", "おつかれさま", "会いたい", "大好き", "迎えに来てほしいな", "ごはんできたよ", "お風呂わいたよ", "気をつけて帰ってきてね", "もうすぐ寝るね、おやすみ", "今日もありがとう"];
+TEMPLATES.forEach(function(t){
+var b = document.createElement("button"); b.type="button"; b.className="chip"; b.textContent = t;
+b.addEventListener("click", function(){
+var ta = $("#composeText");
+ta.value = ta.value? ta.value.replace(/\s+$/,"") + "\n" + t: t;
+ta.focus();
+});
+$("#templateChips").appendChild(b);
+});
+$("#composeLine").addEventListener("click", function(){
+var v = $("#composeText").value.trim(); if(!v){ toast("文章が空です"); return;}
+lineShare(v);
+});
+$("#composeCopy").addEventListener("click", function(){
+var v = $("#composeText").value.trim(); if(!v){ toast("文章が空です"); return;}
+copyText(v);
+});
+$("#composeClear").addEventListener("click", function(){ $("#composeText").value="";});
+
+/* ===== settings / connection ===== */
+function updateIdentityUI(){
+$("#meSaya").className = cfg.me==="saya"? "sel-saya": "";
+$("#meSho").className = cfg.me==="sho"? "sel-sho": "";
+}
+$("#meSaya").addEventListener("click", function(){ cfg.me="saya"; updateIdentityUI(); renderChat();});
+$("#meSho").addEventListener("click", function(){ cfg.me="sho"; updateIdentityUI(); renderChat();});
+function openSheet(){ $("#sheetBack").classList.add("open"); $("#settingsSheet").classList.add("open");}
+function closeSheet(){ $("#sheetBack").classList.remove("open"); $("#settingsSheet").classList.remove("open");}
+$("#openSettings").addEventListener("click", openSheet);
+$("#closeSettings").addEventListener("click", closeSheet);
+$("#sheetBack").addEventListener("click", closeSheet);
+
+function updateSyncUI(){
+var pill = $("#statusPill"), notice = $("#syncNotice");
+if(isConnected()){
+pill.textContent = "同期中 ・ 部屋「" + cfg.room + "」";
+pill.classList.add("on");
+notice.className = "notice ok";
+notice.innerHTML = "<b>共有サーバーに接続中</b>：部屋「" + esc(cfg.room) + "」で、翔ちゃんと同期しています。新しい投稿は数秒で相手の画面にも届きます。";
+} else {
+pill.textContent = "この端末のみ";
+pill.classList.remove("on");
+notice.className = "notice";
+notice.innerHTML = "<b>合言葉（ルームコード）が未入力です</b>：右上の「設定」から、二人で決めた合言葉を入れると、メッセージ・お世話・行動・写真が二人の画面で同期します。入れるまでは、この端末の中だけで動きます。";
+}
+}
+function refreshAll(){
+if(!isConnected()) return Promise.resolve();
+return sbGet("messages?room_code=eq."+encodeURIComponent(cfg.room)+"&order=id.asc&limit=300").then(function(rows){
+evts = rows.map(function(r){ return { sender:r.sender, payload: parseBody(r.body), at: r.created_at};});
+applyEvents();
+}).catch(function(){ /* retry on next poll */});
+}
+$("#connectBtn").addEventListener("click", function(){
+cfg.url = $("#sbUrlInput").value.trim().replace(/\/+$/,"");
+cfg.key = $("#sbKeyInput").value.trim();
+cfg.room = $("#roomInput").value.trim();
+var st = $("#connectStatus");
+if(!cfg.room){ st.textContent = "合言葉（ルームコード）を入れてください。"; return;}
+if(!cfg.url ||!cfg.key){
+st.textContent = "サーバーのURLとキーが空です（通常は入力済みです）。";
+updateSyncUI(); return;
+}
+st.textContent = "接続テスト中…";
+sbGet("messages?room_code=eq."+encodeURIComponent(cfg.room)+"&limit=1")
+.then(function(){
+st.textContent = "接続できました。部屋「" + cfg.room + "」に入室しています。";
+updateSyncUI(); refreshAll(); toast("接続しました");
+})
+.catch(function(){
+cfg.room = "";
+st.textContent = "接続できませんでした。通信環境を確認して、もう一度試してください。";
+updateSyncUI();
+});
+});
+
+/* ===== init ===== */
+if(HARDCODED_SUPABASE_URL) $("#sbUrlInput").value = HARDCODED_SUPABASE_URL;
+if(HARDCODED_SUPABASE_ANON_KEY) $("#sbKeyInput").value = HARDCODED_SUPABASE_ANON_KEY;
+updateIdentityUI(); updateSyncUI();
+applyEvents(); renderPlans(); renderTodos();
+setInterval(function(){ if(isConnected()) refreshAll();}, 6000);
+
+</script>
+</body>
+</html>
