@@ -682,6 +682,62 @@ body.doki-public .doki-only{display:none!important}
 @media (prefers-reduced-motion: reduce){
   #stageHero #heroImg,#screen-stage .hero.speaking #heroImg,.eq i,.speak-btn.speaking .sp-ic{animation:none!important}
 }
+
+/* ============ Launcher LUXE：紺 × ゴールドのホーム画面 ============ */
+.launcher{
+  --nv-950:#060f22; --nv-900:#0a1830; --nv-850:#0e2142; --nv-800:#16305c;
+  --gd:#c9a24b; --gd-2:#e7cd85; --gd-3:#f4e3ae;
+  --ivory:#f6f1e3; --ivory-dim:rgba(246,241,227,.74);
+  --ink:var(--ivory); --ink-soft:var(--ivory-dim);
+  --card:rgba(16,36,72,.72); --surface:rgba(16,36,72,.72);
+  --line:rgba(231,205,133,.34);
+  --pink-pale:rgba(6,15,34,.52); --pink-soft:rgba(231,205,133,.32); --pink-deep:var(--gd-2);
+  --sho-soft:rgba(38,84,160,.42);
+  --shadow:0 22px 42px -18px rgba(0,0,0,.85);
+  background:radial-gradient(130% 55% at 50% -8%,#22467e 0%,transparent 62%),linear-gradient(180deg,var(--nv-900),var(--nv-950) 72%);
+  color:var(--ivory);
+}
+.l-status{color:var(--ivory-dim)}
+.sync-pill{background:rgba(6,15,34,.55);border-color:rgba(201,162,75,.5);color:var(--gd-3)}
+.sync-pill.on{background:linear-gradient(135deg,var(--gd-2),var(--gd));border-color:var(--gd-2);color:var(--nv-950)}
+.launcher .widget{backdrop-filter:blur(8px)}
+.launcher .now-box{border-color:rgba(231,205,133,.35)}
+.launcher .now-box.sho{border-color:rgba(140,180,240,.45)}
+.launcher .reaction{border:1px solid rgba(231,205,133,.28)}
+.launcher .meter{background:rgba(246,241,227,.18)}
+.launcher .meter i{background:linear-gradient(90deg,var(--gd),var(--gd-2))}
+.launcher .notice{background:rgba(201,162,75,.13);border-color:rgba(231,205,133,.42);color:var(--gd-3)}
+.launcher .notice.ok{background:rgba(46,120,80,.28);border-color:rgba(120,220,160,.45);color:#b9ecd2}
+.launcher .l-icon{box-shadow:0 10px 22px -8px rgba(0,0,0,.8),0 0 0 1px rgba(231,205,133,.35),inset 0 2px 3px rgba(255,255,255,.5)}
+.launcher .l-label{color:var(--ivory);text-shadow:0 1px 6px rgba(0,0,0,.55)}
+.launcher .l-dots span{background:rgba(246,241,227,.28)}
+.launcher .l-dots span.on{background:linear-gradient(90deg,var(--gd),var(--gd-2));width:22px;border-radius:99px}
+.launcher .l-dock{background:rgba(10,24,48,.78);border-color:rgba(231,205,133,.45);backdrop-filter:blur(10px);box-shadow:0 18px 38px -10px rgba(0,0,0,.85)}
+.launcher .l-bell{background:linear-gradient(160deg,var(--nv-800),var(--nv-950));border:2px solid rgba(231,205,133,.75);box-shadow:0 10px 22px -6px rgba(0,0,0,.8)}
+.launcher .l-bell svg{stroke:var(--gd-2)}
+
+/* ランチャーのヒーロー写真：画面幅いっぱいに大きく */
+.l-hero{position:relative;margin:calc(-1 * (env(safe-area-inset-top,0px) + 10px)) -14px 14px;border-radius:0 0 30px 30px;overflow:hidden;background:var(--nv-950);box-shadow:0 30px 60px -18px rgba(0,0,0,.8);height:min(60vh,560px);min-height:400px}
+@media(max-width:380px){ .l-hero{min-height:360px} }
+.l-hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(6,15,34,.42) 0%,rgba(6,15,34,0) 26%,rgba(6,15,34,0) 42%,rgba(6,15,34,.5) 70%,rgba(6,15,34,.92) 100%)}
+.l-hero::after{content:"";position:absolute;inset:12px;z-index:2;pointer-events:none;border:1px solid rgba(231,205,133,.48);border-radius:20px}
+.l-hero-goldline{position:absolute;top:0;left:0;right:0;height:3px;z-index:6;background:linear-gradient(90deg,transparent,var(--gd) 16%,var(--gd-2) 50%,var(--gd) 84%,transparent)}
+#lHeroImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;cursor:pointer;animation:lHeroLive 9s ease-in-out infinite}
+@keyframes lHeroLive{0%,100%{transform:scale(1.02)}50%{transform:scale(1.07)}}
+.l-hero.speaking #lHeroImg{animation:lHeroSpeak 1.15s ease-in-out infinite}
+@keyframes lHeroSpeak{0%,100%{transform:scale(1.05) translateY(0)}50%{transform:scale(1.05) translateY(-4px)}}
+.l-hero-badge{position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);left:18px;z-index:3;background:rgba(6,15,34,.74);border:1px solid rgba(231,205,133,.65);color:var(--gd-3);border-radius:999px;padding:.35rem .8rem;font-weight:800;font-size:.85rem;letter-spacing:.05em;backdrop-filter:blur(6px);pointer-events:none;max-width:72%}
+.l-hero-bubble{position:absolute;left:16px;right:16px;bottom:16px;z-index:3;background:linear-gradient(165deg,rgba(16,36,72,.93),rgba(6,15,34,.95));border:1px solid rgba(231,205,133,.65);border-radius:16px;padding:14px 16px 12px;box-shadow:0 20px 42px -12px rgba(0,0,0,.85);backdrop-filter:blur(8px);color:var(--ivory);cursor:pointer}
+.l-hero-bubble::before{content:"";position:absolute;top:-7px;left:46px;width:13px;height:13px;background:rgba(16,36,72,.95);border-top:1px solid rgba(231,205,133,.65);border-left:1px solid rgba(231,205,133,.65);transform:rotate(45deg)}
+.l-hero-bubble .who{color:var(--gd-2);font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;font-size:.98rem;letter-spacing:.16em;font-weight:800}
+.l-hero-bubble .line{color:var(--ivory);font-size:1.08rem;font-weight:700;line-height:1.62;margin-top:2px}
+.l-hero-bubble .bubble-hint{color:var(--ivory-dim)}
+.l-hero .mini-face{border-radius:50%;box-shadow:0 0 0 2px rgba(231,205,133,.85);background:#ffe7d6}
+.l-hero.speaking .eq{display:inline-flex}
+.l-hero.nod .l-hero-bubble{animation:nodA .9s ease}
+@media (prefers-reduced-motion: reduce){
+  #lHeroImg,.l-hero.speaking #lHeroImg,.l-hero.nod .l-hero-bubble{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -689,6 +745,23 @@ body.doki-public .doki-only{display:none!important}
 <!-- ================= Launcher ================= -->
 <div class="launcher" id="launcher">
   <div class="launcher-inner">
+    <div class="l-hero" id="lHero">
+      <img id="lHeroImg" src="https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/sho-assets/img-3d7a4c0b36.webp" alt="ピンクのお部屋で微笑む翔ちゃんのイラスト。周りに猫のぬいぐるみがいっぱい" />
+      <div class="l-hero-goldline" aria-hidden="true"></div>
+      <span class="l-hero-badge" id="lHeroBadge">いつもの翔ちゃん</span>
+      <div class="l-hero-bubble" id="lHeroBubble" role="button" tabindex="0" aria-label="翔ちゃんに話してもらう">
+        <div class="who-row">
+          <svg class="mini-face" id="lMiniFace" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="25" r="17" fill="#ffe7d6"/><path d="M7 24c0-11 7-18 17-18s17 7 17 18c0 2-1 3-2 3-1-6-3-9-6-11-5 2-12 2-18 0-3 2-5 5-6 11-1 0-2-1-2-3z" fill="#4a3428"/><ellipse class="eye" cx="17.5" cy="26" rx="2.1" ry="3" fill="#3a2a20"/><ellipse class="eye" cx="30.5" cy="26" rx="2.1" ry="3" fill="#3a2a20"/><ellipse cx="13" cy="31.5" rx="3" ry="1.8" fill="#ffb0cc" opacity=".85"/><ellipse cx="35" cy="31.5" rx="3" ry="1.8" fill="#ffb0cc" opacity=".85"/><path class="mouth" d="M20 33q4 3.4 8 0" stroke="#c2547a" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+          <div style="flex:1;min-width:0">
+            <div class="who">翔ちゃん</div>
+            <div class="line" id="lHeroLine">おかえり、さや。今日もさやが一番だよ。</div>
+          </div>
+          <span class="eq" id="lEq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="bubble-hint">写真をタップすると、声で話しかけてくれるよ</div>
+      </div>
+    </div>
+
     <div class="l-status">
       <span id="sbClock">--:--</span>
       <span>わたし専用の翔ちゃん</span>
@@ -5880,6 +5953,92 @@ setInterval(function(){
     if(btn) btn.classList.toggle("speaking", sp);
   }
 }, 350);
+})();
+</script>
+<script>
+"use strict";
+/* ============ Launcher LUXE：ランチャーのヒーロー写真で喋る翔ちゃん ============
+   ランチャー上部の大きな写真（時間帯に合う写真をステージと同じ並びから表示）を
+   タップ／吹き出しタップで、時間帯・機嫌・親密度に合ったセリフ（pickHeroLine）を
+   吹き出しに表示し、設定済みの明るいお兄さん風ボイスで読み上げる。
+   読み上げ中は口パク（mini-face）・うなずき・ゴールドのイコライザーを連動させる。
+   ずっとおしゃべり中はそちらを優先し、割り込まない。保存キーには触れない。 */
+(function(){
+var hero = document.getElementById("lHero");
+var img = document.getElementById("lHeroImg");
+var face = document.getElementById("lMiniFace");
+var lineEl = document.getElementById("lHeroLine");
+var badge = document.getElementById("lHeroBadge");
+var bubble = document.getElementById("lHeroBubble");
+if(!hero || !img) return;
+function paintHeroPhoto(){
+  if(typeof orderedStagePhotos !== "function" || typeof currentSlot !== "function") return;
+  var order = orderedStagePhotos();
+  if(!order || !order.length) return;
+  var p = order[0];
+  if(img.getAttribute("src") !== p.src){ img.src = p.src; img.alt = p.alt; }
+  if(badge) badge.textContent = p.title + (p.slots.indexOf(currentSlot()) >= 0 ? " ・ いまの時間帯" : "");
+}
+paintHeroPhoto();
+var lastSlot = (typeof currentSlot === "function") ? currentSlot() : "";
+setInterval(function(){
+  if(typeof currentSlot !== "function") return;
+  var s = currentSlot();
+  if(s !== lastSlot){ lastSlot = s; paintHeroPhoto(); }
+}, 60000);
+if(lineEl && typeof pickHeroLine === "function") lineEl.textContent = pickHeroLine();
+var safetyT = null;
+function estimateMs(t){ return Math.min(10000, Math.max(2400, (t || "").length * 320)); }
+function setSpeaking(on){
+  hero.classList.toggle("speaking", on);
+  if(face){
+    if(on){ if(face._talkT){ clearTimeout(face._talkT); face._talkT = null; } face.classList.add("talking"); }
+    else if(!window._zuttoOn) face.classList.remove("talking");
+  }
+}
+function finishSpeak(){ if(safetyT){ clearTimeout(safetyT); safetyT = null; } setSpeaking(false); }
+function setLine(text){
+  if(!text) return;
+  if(lineEl) lineEl.textContent = text;
+  hero.classList.remove("nod"); void hero.offsetWidth; hero.classList.add("nod");
+  if(bubble){ bubble.classList.remove("bubble-pop"); void bubble.offsetWidth; bubble.classList.add("bubble-pop"); }
+  if(face){
+    face.classList.add("talking");
+    if(face._talkT) clearTimeout(face._talkT);
+    face._talkT = setTimeout(function(){ if(!hero.classList.contains("speaking")) face.classList.remove("talking"); }, 1500);
+  }
+}
+function speakLauncherLine(text){
+  if(window._zuttoOn) return; /* ずっとおしゃべり中は割り込まない */
+  if(!text && typeof pickHeroLine === "function") text = pickHeroLine();
+  if(!text) return;
+  setLine(text);
+  if(face && face._talkT){ clearTimeout(face._talkT); face._talkT = null; } /* 口パクは読み上げ終了まで続ける */
+  if(!("speechSynthesis" in window)){ setSpeaking(true); safetyT = setTimeout(finishSpeak, estimateMs(text)); return; }
+  try{
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP"; u.pitch = 1.08; u.rate = 1.04;
+    if(typeof pickBrightOniisanVoice === "function"){ var v = pickBrightOniisanVoice(); if(v) u.voice = v; }
+    var done = false;
+    function fin(){ if(done) return; done = true; finishSpeak(); }
+    u.onstart = function(){ setSpeaking(true); };
+    u.onend = fin;
+    u.onerror = function(){ setTimeout(fin, 400); };
+    window.speechSynthesis.speak(u);
+    setSpeaking(true);
+    safetyT = setTimeout(function(){ if(!window.speechSynthesis.speaking) fin(); }, estimateMs(text) + 5000);
+  }catch(e){ setSpeaking(true); safetyT = setTimeout(finishSpeak, estimateMs(text)); }
+}
+img.addEventListener("click", function(){ speakLauncherLine(); });
+if(bubble){
+  bubble.addEventListener("click", function(){
+    if(lineEl && lineEl.textContent) speakLauncherLine(lineEl.textContent);
+  });
+  bubble.addEventListener("keydown", function(e){
+    if(e.key === "Enter" || e.key === " "){ e.preventDefault(); speakLauncherLine(); }
+  });
+}
 })();
 </script>
 <script>

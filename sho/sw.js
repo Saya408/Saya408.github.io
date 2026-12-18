@@ -3,7 +3,7 @@
    配置について：ページ全体を制御する正本はサイト直下の sw.js（同梱済み）。
    これは assets/ 配置向けの予備で、ページ側は sw.js → assets/sw.js の順に登録を試す。
    バージョンを上げるときは CACHE_VERSION を変えること。 */
-var CACHE_VERSION = "sho-ghpages-v1";
+var CACHE_VERSION = "sho-ghpages-v2";
 var CORE = [
   "./",
   "./index.html",
