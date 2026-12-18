@@ -17767,5 +17767,377 @@ saveJSON("letterBox", L);
 } };
 })();
 </script>
+<style>
+/* ---------- Point exchange shop & cosplay request (sayaExchangeV1 / sayaCosReqV1) ---------- */
+.xchg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; margin-top: 10px; }
+.xchg-item { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 5px; }
+.xchg-item img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; }
+.xchg-item.owned { background: var(--pink-soft); }
+.xchg-name { font-weight: 800; font-size: 0.9rem; line-height: 1.4; }
+.xchg-meta { font-size: 0.74rem; color: var(--ink-soft); }
+.xchg-price { font-weight: 800; color: var(--pink-deep); font-size: 0.92rem; }
+.xchg-btn { margin-top: auto; min-height: 42px; }
+.xchg-ticket { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
+.xchg-ticket-main { flex: 1 1 170px; }
+.xchg-ticket-name { font-weight: 800; font-size: 0.92rem; }
+.xchg-ticket-sub { font-size: 0.76rem; color: var(--ink-soft); margin-top: 2px; }
+.xchg-status { font-size: 0.88rem; color: var(--pink-deep); font-weight: 700; min-height: 1.4em; margin-top: 10px; line-height: 1.55; }
+.xchg-status img { width: 54px; height: 54px; object-fit: cover; border-radius: 10px; vertical-align: middle; margin-right: 8px; }
+.cos-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 10px; }
+.cos-chip { border: 1.5px solid var(--pink); background: var(--surface); color: var(--pink-deep); font-weight: 800; border-radius: 999px; padding: 7px 14px; cursor: pointer; font-family: inherit; font-size: 0.82rem; min-height: 38px; }
+.cos-chip.on { background: var(--pink); color: #fff; }
+.cos-field { margin-top: 12px; }
+.cos-input { width: 100%; font-family: inherit; font-size: 1rem; color: var(--ink); background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 13px; min-height: 46px; box-sizing: border-box; }
+.cos-preview { background: var(--pink-soft); border: 1.5px solid var(--pink); border-radius: 14px; padding: 12px 14px; font-size: 0.9rem; line-height: 1.6; margin-top: 12px; }
+.cos-req-row { display: flex; gap: 10px; padding: 8px 2px; border-bottom: 1px dashed var(--line); align-items: baseline; font-size: 0.88rem; }
+.cos-req-name { flex: 1 1 auto; }
+.cos-req-msg { display: block; font-size: 0.78rem; color: var(--ink-soft); margin-top: 2px; }
+.cos-req-state { font-size: 0.72rem; font-weight: 800; white-space: nowrap; padding: 2px 9px; border-radius: 999px; background: var(--line); color: var(--ink-soft); }
+.cos-req-state.sent { background: var(--pink); color: #fff; }
+.cos-req-date { font-size: 0.74rem; color: var(--ink-soft); white-space: nowrap; }
+.pts-jump-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+</style>
+<script>
+(function () {
+"use strict";
+/* ===== ポイント交換所 & コスプレリクエスト =====
+   Added on top of the existing points system (window.SayaPoints) and
+   the existing gacha store (window.SayaLines). New localStorage keys
+   only: sayaExchangeV1 (exchange history) and sayaCosReqV1 (sent
+   cosplay requests). Cosplay requests are posted to the shared room
+   (room_code = 合言葉) as kind "cosplay_request" messages, which is
+   the format わたし専用の翔ちゃん renders in its お知らせセンター
+   ("翔ちゃんからのコスプレリクエスト"). */
+function loadJSON(key, fb) { try { var r = window.localStorage.getItem(key); var v = r ? JSON.parse(r) : null; return v == null ? fb : v; } catch (e) { return fb; } }
+function saveJSON(key, v) { try { window.localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+function loadSettings() { try { var r = window.localStorage.getItem("sayaSettingsV1"); return r ? JSON.parse(r) : {}; } catch (e) { return {}; } }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function p2(n) { return (n < 10 ? "0" : "") + n; }
+function fmtAt(at) { var d = new Date(at || Date.now()); return (d.getMonth() + 1) + "/" + d.getDate() + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()); }
+function newId(pre) { return pre + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+function pts() { return window.SayaPoints ? window.SayaPoints.balance() : 0; }
+function myRole() { return loadSettings().role === "saya" ? "saya" : "sho"; }
+function room() { return (loadSettings().syncRoom || "").trim(); }
+
+var XKEY = "sayaExchangeV1", CKEY = "sayaCosReqV1";
+var RARITY_LABEL = { normal: "通常", sweet: "甘々", rare: "激レア", ssr: "SSR" };
+var RARITY_CLASS = { normal: "r-normal", sweet: "r-sweet", rare: "r-rare", ssr: "r-ssr" };
+var TIERS = ["normal", "sweet", "rare", "ssr"];
+var ITEM_PRICE = { normal: 60, sweet: 150, rare: 300, ssr: 600 };
+var IMG_PRICE = { normal: 40, sweet: 100, rare: 250, ssr: 500 };
+var VOICE_PRICE = { normal: 50, sweet: 120, rare: 300, ssr: 600 };
+var COS_COST = 50;
+var ITEM_KIND = { room: "お部屋の飾り", care: "お世話アイテム", outfit: "お着替えアイテム" };
+var SB_URL = "https://yrvehbwasgesiqbeyqkz.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlydmVoYndhc2dlc2lxYmV5cWt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MjYzNDcsImV4cCI6MjExMzEwMjM0N30.Q6QL5LATi-Ry1ufJz0i9zJXhBFFBXpj1DcLuxqew_mU";
+
+/* ---------- Cosplay request catalog (same collections as お着替え) ---------- */
+var COS_COLLS = [
+{ key: "cos", title: "コスプレ", layout: "L", cats: ["メイド", "ナース", "キャビンアテンダント", "警察官", "女医", "OL・秘書", "バニーガール", "受付嬢", "バスガイド", "駅員"] },
+{ key: "fantasy", title: "ファンタジー", layout: "L", cats: ["魔女", "エルフ", "天使", "小悪魔", "女騎士", "魔法使い", "妖精", "ヴァンパイア", "人魚", "女神"] },
+{ key: "kemo", title: "けもみみ", layout: "L", cats: ["猫耳", "うさ耳", "犬耳", "狐耳", "くま着ぐるみ", "パンダ", "ペンギン", "ひつじ", "虎", "ヒョウ柄"] },
+{ key: "waso", title: "和装", layout: "P", cats: ["浴衣", "着物", "巫女", "くのいち", "大正ロマン袴", "舞妓風", "花魁風", "甚平", "狐面と着物", "女武芸者"] },
+{ key: "season", title: "季節・イベント", layout: "P", cats: ["サンタクロース", "トナカイ", "ハロウィンカボチャ", "ゾンビ", "キョンシー", "ミイラ", "節分の鬼", "七夕・織姫", "雪だるま", "獅子舞"] },
+{ key: "fashion", title: "ファッション", layout: "P", cats: ["彼シャツ", "彼パーカー", "ジャージ", "地雷系", "量産型", "ギャル", "ゴスロリ", "甘ロリ", "ストリート", "アイドル衣装"] },
+{ key: "sport", title: "スポーツ", layout: "P", cats: ["チアリーダー", "テニス", "ゴルフ", "野球", "サッカー", "バスケットボール", "ボクシング", "レースクイーン", "スキー", "武道"] },
+{ key: "world", title: "世界の民族衣装", layout: "P", cats: ["チャイナドレス", "アオザイ", "ディアンドル", "韓服", "サリー", "フラダンス", "フラメンコ", "カウガール", "ベリーダンス", "スコティッシュタータン"] },
+{ key: "cool", title: "かっこいい系", layout: "P", cats: ["ミリタリー制服", "パイロット", "宇宙飛行士", "探偵", "スパイ・ライダースーツ", "怪盗", "海賊", "男装執事", "消防士", "整備士・メカニック"] },
+{ key: "food", title: "飲食・サービス", layout: "L", cats: ["カフェ店員", "ファミレス店員", "バリスタ", "パティシエ", "バーテンダー", "居酒屋店員", "寿司職人", "花屋さん", "書店員", "ケーキ屋さん"] }
+];
+var MAID_POSES = ["お出迎え", "ティーセットのトレイ", "ダブルピース", "スカートを広げて", "ピースサイン", "ほうきでお掃除", "ハートポーズ", "マカロンのお皿", "ティーポットでお給仕", "ドアからひょっこり", "ほっぺに手", "手をふって", "メニュー表", "ヘッドドレス直し", "バスケット持ち", "お茶をお給仕", "正座でおもてなし", "本棚の前で", "振り返り", "両手ほっぺ", "敬礼ポーズ", "ケーキのお皿", "お願いポーズ", "テーブル拭き", "ドリンクのトレイ", "机で両手ほっぺ", "はたきでお掃除", "お外でお掃除", "猫ちゃんと一緒", "水色メイド服", "パンのトレイ", "メモとペン", "鍵束を持って", "ハンカチ持ち", "コーヒーカップ", "頬杖", "窓辺で", "ピンクメイド服", "ティーセットのトレイ", "お辞儀でお出迎え", "テーブルセッティング", "ベルを鳴らして", "後ろ姿のリボン", "傘を持って", "観葉植物と", "腰に手ポーズ", "椅子にもたれて", "読書中", "トレイ持ち", "合掌ポーズ"];
+function cosEntries(collKey) {
+var out = [];
+if (collKey === "maid") {
+MAID_POSES.forEach(function (pose, i) {
+var n = i + 1, num = (n < 10 ? "0" : "") + n;
+out.push({ name: pose, label: "衣装コレクション No." + n + " " + pose, src: "https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/maid-assets/costume-" + num + ".webp", sub: "No." + num });
+});
+return out;
+}
+var coll = null;
+COS_COLLS.forEach(function (c) { if (c.key === collKey) coll = c; });
+if (!coll) return out;
+for (var n = 1; n <= 30; n++) {
+if ((coll.key === "food" && n === 16) || (coll.key === "kemo" && n === 4)) continue;
+var cat = coll.layout === "L" ? coll.cats[Math.floor((n - 1) / 3)] : coll.cats[(n - 1) % 10];
+var num = (n < 10 ? "0" : "") + n;
+out.push({ name: cat, label: coll.title + " No." + n + " " + cat, src: "https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/maid-assets/" + coll.key + "-" + num + ".webp", sub: "No." + num });
+}
+return out;
+}
+
+/* ---------- state ---------- */
+function xHistory() { var v = loadJSON(XKEY, []); return Array.isArray(v) ? v : []; }
+function xAdd(name, price) { var h = xHistory(); h.unshift({ name: name, pts: price, at: Date.now() }); if (h.length > 50) h.length = 50; saveJSON(XKEY, h); }
+function cosList() { var v = loadJSON(CKEY, []); return Array.isArray(v) ? v : []; }
+function cosSave(list) { saveJSON(CKEY, list); }
+
+var built = false;
+var xStatusEl = null, cosStatusEl = null, selCos = null, cosTab = "cos";
+
+function armButton(btn, fn) {
+if (btn.getAttribute("data-armed") === "1") {
+btn.removeAttribute("data-armed");
+btn.textContent = btn.getAttribute("data-label") || btn.textContent;
+fn();
+return;
+}
+btn.setAttribute("data-armed", "1");
+btn.setAttribute("data-label", btn.textContent);
+btn.textContent = "もう一度タップで確定";
+setTimeout(function () { if (btn.getAttribute("data-armed") === "1") { btn.removeAttribute("data-armed"); btn.textContent = btn.getAttribute("data-label") || btn.textContent; } }, 3200);
+}
+function setXStatus(html) { if (xStatusEl) xStatusEl.innerHTML = html; }
+function setCosStatus(t) { if (cosStatusEl) cosStatusEl.textContent = t; }
+function paintBalances() {
+Array.prototype.forEach.call(document.querySelectorAll(".xchg-bal"), function (b) { b.textContent = pts(); });
+if (window.SayaPoints) window.SayaPoints.refresh();
+}
+
+/* ---------- exchange shop ---------- */
+function lockedImgs(tier) { return window.SayaLines.imagesOfTier(tier).filter(function (id) { return !window.SayaLines.isImgUnlocked(id); }); }
+function lockedLines(tier) {
+var out = [];
+for (var i = 0; i < window.SayaLines.count; i++) { if (window.SayaLines.rarityOf(i) === tier && !window.SayaLines.isUnlocked(i)) out.push(i); }
+return out;
+}
+function notEnough(price) { return "ポイントが足りないみたい…（あと " + (price - pts()) + "pt）。さやとのやりとりで貯めてね"; }
+
+function renderExchange() {
+var wrap = document.getElementById("xchgItems"); if (!wrap) return;
+paintBalances();
+var api = window.SayaLines;
+if (!api || !api.allItems) { wrap.innerHTML = '<div class="pts-log-empty">カタログの準備ができていません。</div>'; return; }
+wrap.innerHTML = "";
+api.allItems().forEach(function (it) {
+var owned = api.isItemUnlocked(it.id);
+var price = ITEM_PRICE[it.rarity] || 60;
+var d = document.createElement("div");
+d.className = "xchg-item" + (owned ? " owned" : "");
+d.innerHTML = '<img src="' + esc(it.src) + '" alt="" loading="lazy" decoding="async" />' +
+'<div class="xchg-name">' + esc(it.name) + "</div>" +
+'<div class="xchg-meta"><span class="line-rarity ' + (RARITY_CLASS[it.rarity] || "r-normal") + '">' + (RARITY_LABEL[it.rarity] || "通常") + "</span>" + esc(ITEM_KIND[it.kind] || "") + "</div>" +
+(owned ? '<div class="xchg-price">解放済み♡</div>' : '<div class="xchg-price">' + price + " pt</div>");
+var b = document.createElement("button");
+b.type = "button"; b.className = "btn " + (owned ? "btn-ghost" : "btn-primary") + " xchg-btn";
+b.textContent = owned ? "もってるよ♡" : "交換する";
+b.disabled = owned;
+if (!owned) b.addEventListener("click", function () { armButton(b, function () { buyItem(it); }); });
+d.appendChild(b);
+wrap.appendChild(d);
+});
+/* tickets */
+var tw = document.getElementById("xchgTickets"); if (!tw) return;
+tw.innerHTML = "";
+TIERS.forEach(function (tier) {
+var li = lockedImgs(tier), ll = lockedLines(tier);
+var row = document.createElement("div"); row.className = "xchg-ticket";
+row.innerHTML = '<div class="xchg-ticket-main"><div class="xchg-ticket-name"><span class="line-rarity ' + RARITY_CLASS[tier] + '">' + RARITY_LABEL[tier] + '</span>衣装画像チケット</div><div class="xchg-ticket-sub">ガチャ画像の中からランダムで1枚解放 ／ 未解放 あと ' + li.length + ' 枚</div></div><div class="xchg-price">' + IMG_PRICE[tier] + ' pt</div>';
+var b1 = document.createElement("button"); b1.type = "button"; b1.className = "btn btn-primary"; b1.textContent = li.length ? "交換する" : "コンプリート！"; b1.disabled = !li.length;
+if (li.length) b1.addEventListener("click", function () { armButton(b1, function () { buyImgTicket(tier); }); });
+row.appendChild(b1); tw.appendChild(row);
+var row2 = document.createElement("div"); row2.className = "xchg-ticket";
+row2.innerHTML = '<div class="xchg-ticket-main"><div class="xchg-ticket-name"><span class="line-rarity ' + RARITY_CLASS[tier] + '">' + RARITY_LABEL[tier] + '</span>ボイス解放チケット</div><div class="xchg-ticket-sub">セリフの中からランダムで1つ解放して、その場で再生 ／ 未解放 あと ' + ll.length + ' 個</div></div><div class="xchg-price">' + VOICE_PRICE[tier] + ' pt</div>';
+var b2 = document.createElement("button"); b2.type = "button"; b2.className = "btn btn-primary"; b2.textContent = ll.length ? "交換する" : "コンプリート！"; b2.disabled = !ll.length;
+if (ll.length) b2.addEventListener("click", function () { armButton(b2, function () { buyVoiceTicket(tier); }); });
+row2.appendChild(b2); tw.appendChild(row2);
+});
+/* history */
+var hw = document.getElementById("xchgHistory"); if (!hw) return;
+var h = xHistory();
+hw.innerHTML = h.length ? h.map(function (x) {
+return '<div class="pts-log-row"><span class="pts-log-label">' + esc(x.name) + '</span><span class="pts-log-pts minus">−' + x.pts + ' pt</span><span class="pts-log-date">' + fmtAt(x.at) + "</span></div>";
+}).join("") : '<div class="pts-log-empty">まだ交換履歴はありません。</div>';
+}
+function buyItem(it) {
+var price = ITEM_PRICE[it.rarity] || 60;
+if (!window.SayaPoints || !window.SayaPoints.spend(price, "ポイント交換所：アイテム「" + it.name + "」")) { setXStatus(esc(notEnough(price))); renderExchange(); return; }
+window.SayaLines.unlockItem(it.id);
+xAdd("アイテム「" + it.name + "」", price);
+setXStatus("「" + esc(it.name) + "」と交換したよ♡ " + (it.kind === "room" ? "お部屋に飾られたよ" : it.kind === "outfit" ? "お着替えに追加されたよ" : "触れ合いコーナーで使えるよ") + "（残高 " + pts() + "pt）");
+renderExchange();
+}
+function buyImgTicket(tier) {
+var pool = lockedImgs(tier); if (!pool.length) { renderExchange(); return; }
+var price = IMG_PRICE[tier];
+if (!window.SayaPoints || !window.SayaPoints.spend(price, "ポイント交換所：衣装画像チケット（" + RARITY_LABEL[tier] + "）")) { setXStatus(esc(notEnough(price))); renderExchange(); return; }
+var id = pool[Math.floor(Math.random() * pool.length)];
+window.SayaLines.unlockImg(id);
+var name = window.SayaLines.imgName(id);
+xAdd("衣装画像「" + name + "」（" + RARITY_LABEL[tier] + "）", price);
+setXStatus('<img src="' + esc(window.SayaLines.imgSrc(id)) + '" alt="" />衣装画像「' + esc(name) + "」を解放したよ♡ ギャラリーとお着替えで見られるよ（残高 " + pts() + "pt）");
+renderExchange();
+}
+function buyVoiceTicket(tier) {
+var pool = lockedLines(tier); if (!pool.length) { renderExchange(); return; }
+var price = VOICE_PRICE[tier];
+if (!window.SayaPoints || !window.SayaPoints.spend(price, "ポイント交換所：ボイス解放チケット（" + RARITY_LABEL[tier] + "）")) { setXStatus(esc(notEnough(price))); renderExchange(); return; }
+var idx = pool[Math.floor(Math.random() * pool.length)];
+window.SayaLines.unlock(idx);
+var text = window.SayaLines.textOf(idx);
+xAdd("ボイス「" + text + "」（" + RARITY_LABEL[tier] + "）", price);
+setXStatus("ボイス「" + esc(text) + "」を解放したよ♡ セリフ集でもいつでも聞けるよ（残高 " + pts() + "pt）");
+try { window.SayaLines.play(idx); } catch (e) {}
+renderExchange();
+}
+
+/* ---------- cosplay request ---------- */
+function postCosReq(rec) {
+var rm = room(); if (!rm) return Promise.resolve(false);
+var payload = { kind: "cosplay_request", id: rec.id, costume: rec.costume, costume_name: rec.label, message: rec.message || "", at: rec.at };
+return fetch(SB_URL + "/rest/v1/messages", {
+method: "POST",
+headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" },
+body: JSON.stringify({ room_code: rm, sender: myRole(), body: JSON.stringify(payload) })
+}).then(function (r) { return !!r.ok; }).catch(function () { return false; });
+}
+function flushCosReq() {
+if (!room()) return;
+var list = cosList();
+var pend = list.filter(function (r) { return !r.sent; });
+if (!pend.length) return;
+var chain = Promise.resolve();
+pend.forEach(function (rec) {
+chain = chain.then(function () { return postCosReq(rec); }).then(function (ok) { if (ok) rec.sent = true; });
+});
+chain.then(function () { cosSave(list); renderCosList(); });
+}
+function renderCosTabs() {
+var wrap = document.getElementById("cosTabs"); if (!wrap) return;
+var tabs = COS_COLLS.map(function (c) { return { key: c.key, title: c.title }; });
+tabs.push({ key: "maid", title: "メイドコレクション" });
+wrap.innerHTML = "";
+tabs.forEach(function (t) {
+var b = document.createElement("button");
+b.type = "button"; b.className = "cos-chip" + (cosTab === t.key ? " on" : "");
+b.textContent = t.title;
+b.addEventListener("click", function () { cosTab = t.key; renderCosTabs(); renderCosGrid(); });
+wrap.appendChild(b);
+});
+}
+function renderCosGrid() {
+var grid = document.getElementById("cosGrid"); if (!grid) return;
+grid.innerHTML = "";
+cosEntries(cosTab).forEach(function (e) {
+var b = document.createElement("button");
+b.type = "button";
+b.className = "outfit-btn" + (selCos && selCos.label === e.label && selCos.tab === cosTab ? " selected" : "");
+b.setAttribute("aria-label", "「" + e.label + "」をリクエスト候補に選ぶ");
+b.innerHTML = '<img src="' + esc(e.src) + '" alt="" loading="lazy" decoding="async" /><span class="outfit-name">' + esc(e.name) + '</span><span class="outfit-sub">' + esc(e.sub) + "</span>";
+b.addEventListener("click", function () {
+selCos = { name: e.name, label: e.label, tab: cosTab };
+renderCosGrid(); renderCosPreview();
+});
+grid.appendChild(b);
+});
+}
+function cosChosen() {
+var free = document.getElementById("cosFree");
+var fv = free ? free.value.trim() : "";
+if (fv) return { name: fv, label: fv };
+return selCos;
+}
+function renderCosPreview() {
+var pv = document.getElementById("cosPreview"); if (!pv) return;
+var c = cosChosen();
+var msgEl = document.getElementById("cosMsg");
+var msg = msgEl ? msgEl.value.trim() : "";
+pv.innerHTML = c
+? "さやへのリクエスト：「<b>" + esc(c.label) + "</b>」を着てほしい" + (msg ? "<br />ひとこと：「" + esc(msg) + "」" : "") + "<br />送信で <b>" + COS_COST + "pt</b> 使います（残高 <b class=\"xchg-bal\">" + pts() + "</b> pt）"
+: "衣装を選ぶか、下の自由記入に着てほしいコスプレを書いてね。送信で <b>" + COS_COST + "pt</b> 使います（残高 <b class=\"xchg-bal\">" + pts() + "</b> pt）";
+}
+function renderCosList() {
+var wrap = document.getElementById("cosReqList"); if (!wrap) return;
+var list = cosList();
+wrap.innerHTML = list.length ? list.slice(0, 20).map(function (r) {
+return '<div class="cos-req-row"><span class="cos-req-name">「' + esc(r.label || r.costume) + "」" + (r.message ? '<span class="cos-req-msg">' + esc(r.message) + "</span>" : "") + '</span><span class="cos-req-state' + (r.sent ? " sent" : "") + '">' + (r.sent ? "送信済み" : "送信待ち") + '</span><span class="cos-req-date">' + fmtAt(r.at) + "</span></div>";
+}).join("") : '<div class="pts-log-empty">まだリクエストはありません。最初のリクエスト、待ってるね♡</div>';
+}
+function sendCosReq(btn) {
+var c = cosChosen();
+if (!c) { setCosStatus("衣装を選ぶか、自由記入に着てほしいコスプレを書いてね"); return; }
+if (!room()) { setCosStatus("合言葉が未設定だと、さやに送れないよ。設定で さやとおそろいの合言葉を入れてね（ポイントは使われていません）"); return; }
+armButton(btn, function () {
+if (!window.SayaPoints || !window.SayaPoints.spend(COS_COST, "コスプレリクエスト「" + c.label + "」")) { setCosStatus(notEnough(COS_COST)); paintBalances(); return; }
+var msgEl = document.getElementById("cosMsg");
+var rec = { id: newId("cos"), costume: c.name, label: c.label, message: msgEl ? msgEl.value.trim() : "", at: Date.now(), sent: false };
+var list = cosList(); list.unshift(rec); if (list.length > 50) list.length = 50; cosSave(list);
+renderCosList(); paintBalances();
+postCosReq(rec).then(function (ok) {
+var l2 = cosList();
+l2.forEach(function (r) { if (r.id === rec.id) r.sent = ok; });
+cosSave(l2); renderCosList();
+setCosStatus(ok ? "「" + rec.label + "」のリクエストを さやに送ったよ♡ さや側のお知らせセンターに届くよ" : "サーバーに届けられなかったみたい…「送信待ち」として残してあるので、次に開いたとき自動で送り直すね");
+});
+});
+}
+
+/* ---------- build ---------- */
+function init() {
+if (built) return;
+var pc = document.getElementById("pointsCard");
+if (!pc || !pc.parentNode || !window.SayaPoints) return;
+built = true;
+/* jump buttons at the end of the existing points card */
+var jump = document.createElement("div");
+jump.className = "pts-jump-row";
+jump.innerHTML = '<button class="talk-toggle" type="button" id="jumpExchange">ポイント交換所を見る</button><button class="talk-toggle" type="button" id="jumpCosReq">コスプレリクエスト</button>';
+pc.appendChild(jump);
+
+var xCard = document.createElement("div");
+xCard.className = "lines-card"; xCard.id = "exchangeCard";
+xCard.innerHTML =
+'<div class="lines-head"><span class="voice-tag">交換所</span><span class="voice-from">貯めたポイントの使い道</span></div>' +
+'<h2 class="lines-title">ポイント<span class="hl">交換所</span></h2>' +
+'<p class="lines-desc">貯めたポイントで、アイテム・衣装画像・ボイスと交換できます。交換したものは、そのまま お部屋・触れ合い・お着替え・セリフ集 で使えます。いまの残高は <b class="xchg-bal">0</b> pt です。</p>' +
+'<h3 class="pts-sec-title">アイテムと交換（お世話・お部屋の飾り・お着替え）</h3>' +
+'<div class="xchg-grid" id="xchgItems"></div>' +
+'<h3 class="pts-sec-title">チケットと交換（衣装画像・ボイス）</h3>' +
+'<div id="xchgTickets"></div>' +
+'<div class="xchg-status" id="xchgStatus" role="status"></div>' +
+'<h3 class="pts-sec-title">交換履歴</h3>' +
+'<div id="xchgHistory"></div>';
+pc.parentNode.insertBefore(xCard, pc.nextSibling);
+
+var cCard = document.createElement("div");
+cCard.className = "lines-card"; cCard.id = "cosReqCard";
+cCard.innerHTML =
+'<div class="lines-head"><span class="voice-tag">リクエスト</span><span class="voice-from">翔ちゃんから さやへ</span></div>' +
+'<h2 class="lines-title">コスプレ<span class="hl">リクエスト</span></h2>' +
+'<p class="lines-desc">「さやに着てほしいコスプレ」を選んで送れます。送信で ' + COS_COST + 'pt 使います。送ったリクエストは、合言葉の同期で さや側（わたし専用の翔ちゃん）のお知らせセンターに届きます。</p>' +
+'<div class="cos-chips" id="cosTabs"></div>' +
+'<div class="outfit-grid collection-grid" id="cosGrid" role="group" aria-label="リクエストする衣装を選ぶ"></div>' +
+'<div class="cos-field"><label class="flabel" for="cosFree">自由記入（選んだ衣装より優先されます）</label><input type="text" class="cos-input" id="cosFree" maxlength="60" placeholder="例：白衣の天使、雨の日のデート服 など" /></div>' +
+'<div class="cos-field"><label class="flabel" for="cosMsg">ひとこと（任意）</label><input type="text" class="cos-input" id="cosMsg" maxlength="120" placeholder="例：次のお休みに着てほしいな" /></div>' +
+'<div class="cos-preview" id="cosPreview"></div>' +
+'<div class="gacha-btn-row"><button class="btn btn-primary" id="cosSendBtn" type="button">リクエストを送る（' + COS_COST + 'pt）</button></div>' +
+'<div class="xchg-status" id="cosStatus" role="status"></div>' +
+'<h3 class="pts-sec-title">送ったリクエスト</h3>' +
+'<div id="cosReqList"></div>';
+xCard.parentNode.insertBefore(cCard, xCard.nextSibling);
+
+xStatusEl = document.getElementById("xchgStatus");
+cosStatusEl = document.getElementById("cosStatus");
+document.getElementById("jumpExchange").addEventListener("click", function () { xCard.scrollIntoView({ behavior: "smooth", block: "start" }); });
+document.getElementById("jumpCosReq").addEventListener("click", function () { cCard.scrollIntoView({ behavior: "smooth", block: "start" }); });
+document.getElementById("cosFree").addEventListener("input", renderCosPreview);
+document.getElementById("cosMsg").addEventListener("input", renderCosPreview);
+document.getElementById("cosSendBtn").addEventListener("click", function () { sendCosReq(this); });
+
+renderExchange(); renderCosTabs(); renderCosGrid(); renderCosPreview(); renderCosList();
+setTimeout(flushCosReq, 2500);
+
+var scr = document.getElementById("screen-points");
+if (scr && window.MutationObserver) {
+new MutationObserver(function () {
+if (scr.classList.contains("open")) { renderExchange(); renderCosPreview(); renderCosList(); flushCosReq(); }
+}).observe(scr, { attributes: true, attributeFilter: ["class"] });
+}
+}
+init();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+setTimeout(init, 1500);
+})();
+</script>
 </body>
 </html>
