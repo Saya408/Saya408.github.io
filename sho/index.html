@@ -1389,7 +1389,7 @@ body.doki-public .doki-only{display:none!important}
       <button class="btn" id="connectBtn" type="button">接続して入室</button>
     </div>
     <p class="small-note" id="connectStatus" style="margin-top:.6rem"></p>
-    <p class="small-note">サーバー情報（URLとanonキー）はコードに同梱されていません。「ふたりのアプリ」の設定と同じ値をここに入れてください。入力した値は、この端末の中（新規キー shoSyncV1）にだけ保存され、既存の保存データには触れません。</p>
+    <p class="small-note">サーバーのURLとanonキーは最初から入っています（「ふたりのアプリ」と同じものです）。合言葉を入れて「接続して入室」を押すだけでつながります。別の値に変えた場合はそちらが優先され、この端末の中（新規キー shoSyncV1）に保存されます。既存の保存データには触れません。</p>
     <details class="sql-box">
       <summary>同期のしかたについて</summary>
       <p class="small-note">ステータス・写真・つぶやき・いいねは、共有サーバー（Supabase futari-app プロジェクト）の messages テーブルに種別つきJSONで保存され、合言葉が同じ端末同士で約5秒ごとに同期します。写真は Storage の photos バケットに上がり、そのURLが投稿に付きます。ステータスは種別「life」で送るので、「ふたりのアプリ」のタイムラインにも同じ投稿が出ます。予定・やること・くらし（家事・買い物・家計簿・体調・習慣・思い出）は kind=life_sync で項目ごとに同期し、削除も相手側に反映されます。お知らせの既読は kind=notice_read／mail_read、設定の一部（呼ばれ方・重め甘えんぼ・ドキドキ・ニュースのジャンル）は kind=prefs で同期します（人前モードや決済リンクなど端末固有のものは同期しません）。メール要約は kind=mail、返信下書きは kind=mail_draft で届き、承認結果は kind=mail_draft_status で書き戻します。LINE要約は kind=line、予定候補は kind=schedule_suggest で届き、結果は kind=schedule_suggest_status で書き戻します。</p>
@@ -1521,9 +1521,9 @@ body.doki-public .doki-only{display:none!important}
 
 <script>
 "use strict";
-/* 接続情報はコードに書かず、設定で保存した値（shoSyncV1）だけを使う */
-var HARDCODED_SUPABASE_URL = "";
-var HARDCODED_SUPABASE_ANON_KEY = "";
+/* 共有サーバーの初期値（「ふたりのアプリ」と同じ Supabase）。設定で保存した値（shoSyncV1）があればそちらが優先される */
+var HARDCODED_SUPABASE_URL = "https://yrvehbwasgesiqbeyqkz.supabase.co";
+var HARDCODED_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlydmVoYndhc2dlc2lxYmV5cWt6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MjYzNDcsImV4cCI6MjExMzEwMjM0N30.Q6QL5LATi-Ry1ufJz0i9zJXhBFFBXpj1DcLuxqew_mU";
 
 var $ = function(s){ return document.querySelector(s); };
 var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
@@ -2317,8 +2317,8 @@ function updateIdentityUI(){
   $("#postMeName").textContent = actorName(cfg.me);
 }
 function doConnect(room, url, key, statusEl){
-  cfg.url = (url||"").trim().replace(/\/+$/,"");
-  cfg.key = (key||"").trim();
+  cfg.url = (url||"").trim().replace(/\/+$/,"") || HARDCODED_SUPABASE_URL;
+  cfg.key = (key||"").trim() || HARDCODED_SUPABASE_ANON_KEY;
   cfg.room = (room||"").trim();
   if(!cfg.room){ if(statusEl) statusEl.textContent = "合言葉（ルームコード）を入れてください。"; return Promise.resolve(false); }
   if(!cfg.url || !cfg.key){ if(statusEl) statusEl.textContent = "サーバーのURLとanonキーを入れてください（ふたりのアプリの設定と同じものです）。"; updateSyncUI(); return Promise.resolve(false); }
@@ -5741,7 +5741,7 @@ var connected = isConnected();
 html = head + (connected? "もうつながってるよ": "二人でつなぐ準備をしよ") + foot +
 "<h2>翔ちゃんとつなぐ</h2>" +
 (connected? "<p>この端末は、すでに合言葉「"+esc(cfg.room)+"」で同期しています。</p>"
-: '<p>「ふたりのアプリ」と同じ合言葉（ルームコード）を入れてね。同じ合言葉の端末同士で、ステータス・写真・つぶやきに加えて、予定・やること・くらし・お知らせ・設定の一部も同期します。サーバーのURLとanonキーも、ふたりのアプリの設定と同じものを入れてください（この端末の中にだけ保存されます）。</p><div class="ft-inputs"><label>合言葉（ルームコード）<input type="text" id="wizRoomInput" placeholder="例：saya-to-sho-1225" autocomplete="off" /></label><label>共有サーバーのURL（Supabase）<input type="url" id="wizUrlInput" value="'+esc(cfg.url || "")+'" autocomplete="off" /></label><label>共有サーバーのキー（anonキー）<input type="text" id="wizKeyInput" value="'+esc(cfg.key || "")+'" autocomplete="off" /></label></div><p id="wizInviteState" role="status"></p><div class="ft-btn-row"><button type="button" class="btn" id="wizCodeBtn">合言葉でつなぐ</button></div>') +
+: '<p>「ふたりのアプリ」と同じ合言葉（ルームコード）を入れてね。同じ合言葉の端末同士で、ステータス・写真・つぶやきに加えて、予定・やること・くらし・お知らせ・設定の一部も同期します。サーバーのURLとanonキーは最初から入っているので、そのままで大丈夫です。</p><div class="ft-inputs"><label>合言葉（ルームコード）<input type="text" id="wizRoomInput" placeholder="例：saya-to-sho-1225" autocomplete="off" /></label><label>共有サーバーのURL（Supabase）<input type="url" id="wizUrlInput" value="'+esc(cfg.url || "")+'" autocomplete="off" /></label><label>共有サーバーのキー（anonキー）<input type="text" id="wizKeyInput" value="'+esc(cfg.key || "")+'" autocomplete="off" /></label></div><p id="wizInviteState" role="status"></p><div class="ft-btn-row"><button type="button" class="btn" id="wizCodeBtn">合言葉でつなぐ</button></div>') +
 nav("次へ", connected);
 } else if(step === 3){
 html = head + "あなたのことを教えて？" + foot +
