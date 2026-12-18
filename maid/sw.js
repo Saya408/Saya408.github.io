@@ -3,7 +3,7 @@
    写真・音声などの資産は Supabase 配信（別オリジン）のため素通しし、
    SW のキャッシュ対象はこのオリジンのページと manifest のみ。
    バージョンを上げるときは CACHE_VERSION を変えること。 */
-var CACHE_VERSION = "maid-ghpages-v2";
+var CACHE_VERSION = "maid-ghpages-v3";
 var CORE = [
   "./",
   "./index.html",

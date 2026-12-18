@@ -649,6 +649,31 @@ font-family: inherit; font-size: 0.85rem; min-height: 38px;
 }
 .paypay-copy-note { font-size: 0.8rem; color: var(--pink-deep); font-weight: 700; min-height: 1.3em; margin-top: 4px;}
 
+/* ---------- Points (earned by communication, spent on the gacha) ---------- */
+.gacha-btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;}
+.gacha-btn-row .gacha-btn { flex: 1 1 150px;}
+.gacha-points-link { margin-top: 12px;}
+.pts-balance-card { background: var(--pink-soft); border: 1.5px solid var(--pink); border-radius: 16px; padding: 16px; text-align: center; margin-bottom: 6px;}
+.pts-balance-label { font-size: 0.85rem; font-weight: 700; color: var(--ink-soft);}
+.pts-balance-num { font-size: 2rem; font-weight: 800; color: var(--pink-deep); line-height: 1.35;}
+.pts-balance-sub { font-size: 0.82rem; color: var(--ink-soft); line-height: 1.6;}
+.pts-balance-sub b { color: var(--pink-deep);}
+.pts-balance-actions { margin-top: 12px;}
+.pts-sec-title { font-size: 1rem; font-weight: 800; margin: 20px 0 6px;}
+.pts-rule { display: flex; align-items: baseline; gap: 10px; padding: 9px 2px; border-bottom: 1px dashed var(--line); font-size: 0.92rem;}
+.pts-rule-label { flex: 1 1 auto;}
+.pts-rule-cap { font-size: 0.74rem; color: var(--ink-soft); white-space: nowrap;}
+.pts-rule-pts { font-weight: 800; color: var(--pink-deep); white-space: nowrap;}
+.pts-log-row { display: flex; gap: 10px; padding: 7px 2px; border-bottom: 1px dashed var(--line); align-items: baseline; font-size: 0.88rem;}
+.pts-log-label { flex: 1 1 auto;}
+.pts-log-pts { font-weight: 800; white-space: nowrap;}
+.pts-log-pts.plus { color: var(--pink-deep);}
+.pts-log-pts.minus { color: var(--ink-soft);}
+.pts-log-date { font-size: 0.74rem; color: var(--ink-soft); white-space: nowrap;}
+.pts-log-empty { color: var(--ink-soft); font-size: 0.88rem; padding: 6px 2px;}
+.pts-toast { position: fixed; left: 50%; bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 24px); transform: translateX(-50%) translateY(8px); background: #e7548c; color: #fff; padding: 11px 20px; border-radius: 999px; font-size: 0.9rem; font-weight: 700; opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease; pointer-events: none; z-index: 130; max-width: 92vw; text-align: center; box-shadow: 0 10px 30px rgba(231,84,140,0.4);}
+.pts-toast.show { opacity: 1; transform: translateX(-50%) translateY(0);}
+
 /* ---------- Premium show overlay ---------- */
 .premium-show {
 position: fixed; inset: 0; z-index: 80; padding: 20px;
@@ -3185,6 +3210,28 @@ body.reduce-motion .hero-stage.is-talking .hero-stage-photo img, body.reduce-mot
 </div>
 </div>
 
+<div class="lines-card" id="pointsCard">
+<div class="lines-head">
+<span class="voice-tag">ポイント</span>
+<span class="voice-from">さやとのコミュニケーションで貯まる</span>
+</div>
+<h2 class="lines-title">さや<span class="hl">ポイント</span></h2>
+<p class="lines-desc">さやとのやりとりでポイントが貯まります。貯まったポイントで、セリフ・ガチャが回せます（1回 30pt／10回 270pt）。</p>
+<div class="pts-balance-card">
+<div class="pts-balance-label">いまのポイント残高</div>
+<div class="pts-balance-num"><b id="ptsBalanceBig">0</b> pt</div>
+<div class="pts-balance-sub">これまでに <b id="ptsTotalEarned">0</b> pt 貯めて、<b id="ptsTotalSpent">0</b> pt 使いました</div>
+<div class="pts-balance-actions">
+<button class="btn btn-primary" id="ptsToGacha" type="button">ガチャを回しに行く</button>
+</div>
+</div>
+<h3 class="pts-sec-title">ポイントの貯め方</h3>
+<div id="ptsRules"></div>
+<p class="lines-desc" style="margin-top:10px">ガチャでかぶった景品も、レア度に応じてポイントに変わります（通常 5pt／甘々 15pt／激レア 50pt／SSR 150pt）。</p>
+<h3 class="pts-sec-title">最近のポイント履歴</h3>
+<div id="ptsLog"></div>
+</div>
+
 <div class="lines-card" id="linesCard" data-tabpanel="lines">
 <div class="lines-head">
 <span class="voice-tag">セリフ集</span>
@@ -3196,38 +3243,21 @@ body.reduce-motion .hero-stage.is-talking .hero-stage-photo img, body.reduce-mot
 <div class="gacha-top">
 <div>
 <div class="gacha-progress">解放済み <b id="gachaCount">0</b> ／ 98 セリフ ・ 画像 <b id="gachaImgCount">0</b> ／ 10</div>
-<div class="gacha-points">かぶりポイント：<b id="gachaPoints">0</b> pt ／ ガチャ回数分：<b id="gachaCreditCount">0</b> 回分 ／ アイテム <b id="gachaItemCount">0</b> ／ 7</div>
+<div class="gacha-points">ポイント残高：<b id="ptsBalance">0</b> pt ／ かぶりポイント：<b id="gachaPoints">0</b> pt ／ アイテム <b id="gachaItemCount">0</b> ／ 7</div>
 </div>
-<button class="btn btn-primary gacha-btn" id="gachaBtn" type="button">ガチャを回す（1回分消費）</button>
 </div>
-<div class="gacha-result" id="gachaResult" role="status">ガチャは PayPay 課金制です。下のプレミアムガチャで500円送金して「送金しました」を押すと、10回分がまとめて増えます。セリフはその場でさやの声が流れ、画像は下のギャラリーに加わります。かぶったものはポイントに変わります。</div>
+<div class="gacha-btn-row">
+<button class="btn btn-primary gacha-btn" id="gachaBtn" type="button">ガチャを回す（30pt）</button>
+<button class="btn premium-btn gacha-btn" id="gachaBtn10" type="button">10回まとめて回す（270pt）</button>
+</div>
+<div class="gacha-result" id="gachaResult" role="status">ガチャはポイント制です。さやとのやりとり（お知らせへの返事、ごはん記録へのスタンプやコメント、お手紙のお返事、予定候補への回答、ご用命チケットの送信など）でポイントが貯まります。セリフはその場でさやの声が流れ、画像は下のギャラリーに加わります。かぶったものはポイントに変わります。</div>
 <div class="collection-progress">
 <div class="cp-row"><span class="cp-label">コレクション コンプリート率</span><span class="cp-pct" id="cpPct">0%</span></div>
 <div class="cp-bar"><span class="cp-bar-fill" id="cpBarFill"></span></div>
 <div class="cp-detail" id="cpDetail">セリフ あと <b>98</b> 個 ・ 画像 あと <b>10</b> 個 ・ アイテム あと <b>7</b> 個</div>
 </div>
-<div class="premium-panel">
-<div class="premium-head"><span class="premium-badge">PREMIUM</span><span class="premium-title">プレミアムガチャ</span></div>
-<p class="premium-desc">PayPayで500円送ってね（ID: pon2pontyo）。下のQRコードをスキャンするか、IDで検索して500円送金できたら、「送金しました」を押してください。ガチャ10回分がまとめて解放されます。課金ガチャは SSR・激レアが出やすい特別仕様です。</p>
-<div class="paypay-card-wrap">
-<img class="paypay-card-img" src="https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/maid-assets/paypay-card.webp" loading="lazy" decoding="async" alt="PayPay Myコード（Pちゃん／PayPay ID: pon2pontyo）のQRコード" />
-<div class="paypay-id-row">
-<span class="paypay-id-text">PayPay ID：<b>pon2pontyo</b>（Pちゃん）</span>
-<button class="paypay-copy" id="paypayCopyBtn" type="button">IDをコピー</button>
-</div>
-<div class="paypay-copy-note" id="paypayCopyNote" role="status"></div>
-</div>
-<div class="premium-credit">引ける回数：<b id="premiumCount">0</b> 回分</div>
-<div class="premium-actions">
-<a class="btn paypay-btn" id="paypayBtn" href="#" target="_blank" rel="noopener">PayPayで500円送る</a>
-<button class="btn btn-ghost" id="paypayDoneBtn" type="button">送金しました</button>
-</div>
-<div class="gacha-result" id="premiumResult" role="status">送金が終わったら「送金しました」を押してね。回数分が増えたら、上の「ガチャを回す」で引けます。</div>
-<p class="premium-note">※ 送金の確認はこのページでは自動で行われないため、「送金しました」は自己申告制です。実際の送金は PayPay の画面で完了させてください。</p>
-<div class="premium-setting">
-<label class="flabel" for="paypayLinkInput">PayPay受け取りリンク設定<span class="opt">あとから入力・変更できます（この端末に保存されます）</span></label>
-<input type="url" id="paypayLinkInput" placeholder="https://paypay.ne/... （未設定のあいだは送金ボタンは使えません）" />
-</div>
+<div class="gacha-points-link">
+<button class="talk-toggle" id="gachaToPoints" type="button">ポイントの貯め方・履歴を見る</button>
 </div>
 <div class="voice-talk-row">
 <button class="talk-toggle" id="talkToggle" type="button" aria-pressed="true">さやの声かけ：ON</button>
@@ -3304,7 +3334,7 @@ body.reduce-motion .hero-stage.is-talking .hero-stage-photo img, body.reduce-mot
 <details class="gift-settings" id="giftSettings">
 <summary>ギフトの設定（リンク・月の上限）</summary>
 <div class="field">
-<label class="flabel" for="giftPaypayInput">PayPay受け取りリンク<span class="opt">プレミアムガチャと共通・この端末に保存されます</span></label>
+<label class="flabel" for="giftPaypayInput">PayPay受け取りリンク<span class="opt">この端末に保存されます</span></label>
 <input type="url" id="giftPaypayInput" placeholder="https://paypay.ne/... （未設定のあいだはPayPayで送れません）" />
 </div>
 <div class="field">
@@ -4393,7 +4423,7 @@ body.reduce-motion .hero-stage.is-talking .hero-stage-photo img, body.reduce-mot
 <p class="guide-lead">ここは翔ちゃん専属メイド、さやのお仕えページです。使い方はかんたん、下の5つだけ覚えてね。</p>
 <ul class="guide-list">
 <li><span class="guide-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.8V20h11V9.8"/></svg></span><span><span class="guide-item-title">ホーム画面のアイコンから開く</span><br /><span class="guide-item-body">スマホのホーム画面みたいに、アプリアイコンをタップすると各機能が開きます。下のバー（ホームバー）をタップすると、いつでもホームに戻れます。下のドックには「今日／予定／やること／おしゃべり」の4つ。アイコンを長押しすると並べ替えもできます。</span></span></li>
-<li><span class="guide-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></span><span><span class="guide-item-title">セリフはガチャで解放</span><br /><span class="guide-item-body">さやの声のセリフは全298個（デイリーセット164本・重めセット36本入り）。ガチャ（PayPay 10回500円）で解放すると、いつでも聞けるようになります。ドキドキ専用ボイスは全511本（デイリー編38本・第1弾153本・第2弾103本・第3弾217本）で、ドキドキモードが「ドキドキ」のときだけドキドキルームで聞けます。</span></span></li>
+<li><span class="guide-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></span><span><span class="guide-item-title">セリフはガチャで解放</span><br /><span class="guide-item-body">さやの声のセリフは全298個（デイリーセット164本・重めセット36本入り）。ガチャ（さやとのやりとりで貯まるポイントで回せます）で解放すると、いつでも聞けるようになります。ドキドキ専用ボイスは全511本（デイリー編38本・第1弾153本・第2弾103本・第3弾217本）で、ドキドキモードが「ドキドキ」のときだけドキドキルームで聞けます。</span></span></li>
 <li><span class="guide-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S4 15.4 4 9.9A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9c0 5.5-8 10.6-8 10.6z"/></svg></span><span><span class="guide-item-title">触れ合いで仲良しに</span><br /><span class="guide-item-body">ホーム画面のさやの顔や、「今日」アプリの写真をタップすると反応します。触れ合うほど親密度が上がって、さやがデレてきます。放置するとすねちゃうので、時々かまってね。</span></span></li>
 <li><span class="guide-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 11l2 2 4-4.5"/><path d="M9 17.5h6"/></svg></span><span><span class="guide-item-title">頼みごとは「ご用命」から</span><br /><span class="guide-item-body">食事・予定・体調のことなど、頼みたいことはチケットに書いてLINEで送ってね。自分の予定は「予定」アプリ、やることは「やること」アプリで管理できます。</span></span></li>
 <li><span class="guide-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16 20.5 20.5"/></svg></span><span><span class="guide-item-title">おすすめと「ご飯を送る」</span><br /><span class="guide-item-body">「おすすめ」アプリには、ご飯屋さん・イベント・デートスポット・さやが喜ぶもののピックアップと、Uber Eatsでさやにご飯を送るボタンがあります。予定・タスク・ピックアップはLINEで送ることもできます。「今日」アプリのお知らせバーと右上のベルでは、お知らせと次の予定までのカウントダウンが見られます。</span></span></li>
@@ -6074,6 +6104,155 @@ markPlaying();
 <script>
 (function () {
 "use strict";
+/* ================= Points: earned by communication, spent on the gacha =================
+   The gacha no longer takes money. Points live in the NEW key
+   sayaPointsV1 (existing keys are untouched) and are earned by
+   interacting with Saya: the day's first greeting, reading/replying
+   to her notices and mail summaries, stamps & comments on meal
+   records, letter replies, answers to schedule suggestions, order
+   tickets and chatting. Costs: 1 draw = 30pt, 10 draws = 270pt.
+   Leftover paid draw credits in sayaGachaV1 are converted once at
+   the same 30pt rate so nothing already paid for is lost. */
+var KEY = "sayaPointsV1";
+var COST1 = 30, COST10 = 270;
+var RULES = {
+greet: { label: "その日の最初のあいさつ", pts: 10 },
+notice: { label: "さやからのお知らせへの返事（読んだ）", pts: 10 },
+mail: { label: "メール要約の返信案への回答", pts: 15 },
+gohanStamp: { label: "ごはん記録にスタンプ・「作るね」で返事", pts: 5, cap: 6 },
+gohanComment: { label: "ごはん記録にコメント", pts: 10, cap: 3 },
+letterReply: { label: "お手紙へのお返事", pts: 20, cap: 2 },
+letterSend: { label: "お手紙を送る", pts: 15, cap: 2 },
+suggest: { label: "予定候補への回答", pts: 15, cap: 3 },
+order: { label: "ご用命チケットの送信", pts: 20, cap: 2 },
+chat: { label: "さやとのおしゃべり", pts: 5, cap: 5 },
+kokoro: { label: "こころノートへのお返事", pts: 10, cap: 3 }
+};
+var RULE_ORDER = ["greet", "notice", "mail", "gohanStamp", "gohanComment", "letterReply", "letterSend", "suggest", "order", "chat", "kokoro"];
+function p2(n) { return (n < 10 ? "0" : "") + n; }
+function todayStr() { var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+var st = { balance: 0, earned: 0, spent: 0, log: [], once: {}, day: { date: todayStr(), counts: {} } };
+var hadSave = false;
+try {
+var raw = window.localStorage.getItem(KEY);
+if (raw) {
+hadSave = true;
+var p = JSON.parse(raw);
+if (p && typeof p === "object") {
+if (typeof p.balance === "number" && p.balance > 0) st.balance = Math.floor(p.balance);
+if (typeof p.earned === "number" && p.earned > 0) st.earned = Math.floor(p.earned);
+if (typeof p.spent === "number" && p.spent > 0) st.spent = Math.floor(p.spent);
+if (Array.isArray(p.log)) st.log = p.log.filter(function (x) { return x && typeof x.pts === "number"; }).slice(0, 30);
+if (p.once && typeof p.once === "object") st.once = p.once;
+if (p.day && p.day.date === todayStr() && p.day.counts && typeof p.day.counts === "object") st.day = p.day;
+}
+}
+} catch (e) {}
+function save() {
+try { window.localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+}
+function rollDay() {
+if (st.day.date !== todayStr()) st.day = { date: todayStr(), counts: {} };
+}
+var toastEl = document.createElement("div");
+toastEl.className = "pts-toast"; toastEl.setAttribute("role", "status");
+document.body.appendChild(toastEl);
+var toastTimer = null;
+function toast(msg) {
+toastEl.textContent = msg;
+toastEl.classList.add("show");
+if (toastTimer) clearTimeout(toastTimer);
+toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3400);
+}
+function fmtLogDate(at) {
+var d = new Date(at || Date.now());
+return (d.getMonth() + 1) + "/" + d.getDate() + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+}
+function refresh() {
+var b = document.getElementById("ptsBalance"); if (b) b.textContent = st.balance;
+var bb = document.getElementById("ptsBalanceBig"); if (bb) bb.textContent = st.balance;
+var te = document.getElementById("ptsTotalEarned"); if (te) te.textContent = st.earned;
+var ts = document.getElementById("ptsTotalSpent"); if (ts) ts.textContent = st.spent;
+var logEl = document.getElementById("ptsLog");
+if (logEl) {
+logEl.innerHTML = st.log.length ? st.log.map(function (x) {
+return '<div class="pts-log-row"><span class="pts-log-label">' + esc(x.label) + '</span><span class="pts-log-pts ' + (x.pts >= 0 ? "plus" : "minus") + '">' + (x.pts >= 0 ? "+" : "−") + Math.abs(x.pts) + ' pt</span><span class="pts-log-date">' + fmtLogDate(x.at) + "</span></div>";
+}).join("") : '<div class="pts-log-empty">まだ履歴はありません。さやとやりとりすると、ここに記録されます。</div>';
+}
+}
+function renderRules() {
+var wrap = document.getElementById("ptsRules"); if (!wrap) return;
+wrap.innerHTML = RULE_ORDER.map(function (k) {
+var r = RULES[k];
+return '<div class="pts-rule"><span class="pts-rule-label">' + esc(r.label) + '</span>' + (r.cap ? '<span class="pts-rule-cap">1日' + r.cap + "回まで</span>" : "") + '<span class="pts-rule-pts">+' + r.pts + " pt</span></div>";
+}).join("");
+}
+function credit(n, label) {
+if (!(n > 0)) return;
+st.balance += n; st.earned += n;
+st.log.unshift({ label: label, pts: n, at: Date.now() });
+if (st.log.length > 30) st.log.length = 30;
+save(); refresh();
+}
+function earn(ruleKey) {
+var r = RULES[ruleKey]; if (!r) return false;
+rollDay();
+var c = st.day.counts[ruleKey] || 0;
+if (r.cap && c >= r.cap) return false;
+st.day.counts[ruleKey] = c + 1;
+credit(r.pts, r.label);
+toast("+" + r.pts + "pt もらえたよ♡ " + r.label + "（残高 " + st.balance + "pt）");
+return true;
+}
+function earnOnce(onceKey, ruleKey) {
+var r = RULES[ruleKey]; if (!r || st.once[onceKey]) return false;
+st.once[onceKey] = 1;
+credit(r.pts, r.label);
+toast("+" + r.pts + "pt もらえたよ♡ " + r.label + "（残高 " + st.balance + "pt）");
+return true;
+}
+function spend(n, label) {
+if (!(n > 0) || st.balance < n) return false;
+st.balance -= n; st.spent += n;
+st.log.unshift({ label: label, pts: -n, at: Date.now() });
+if (st.log.length > 30) st.log.length = 30;
+save(); refresh();
+return true;
+}
+window.SayaPoints = {
+COST1: COST1, COST10: COST10, RULES: RULES,
+balance: function () { return st.balance; },
+earn: earn, earnOnce: earnOnce, add: credit, spend: spend, refresh: refresh
+};
+/* One-time welcome bonus + the day's first greeting + legacy credit conversion. */
+var loadGain = 0;
+if (!hadSave && !st.once.welcome) { st.once.welcome = 1; credit(100, "ポイント方式のスタート記念"); loadGain += 100; }
+if (!st.once["greet:" + todayStr()]) { st.once["greet:" + todayStr()] = 1; credit(RULES.greet.pts, RULES.greet.label); loadGain += RULES.greet.pts; }
+try {
+if (window.SayaLines && window.SayaLines.credits() > 0) {
+var left = window.SayaLines.credits();
+window.SayaLines.addCredits(-left);
+credit(left * COST1, "課金ガチャ回数分の移行（" + left + "回分）");
+loadGain += left * COST1;
+}
+} catch (e) {}
+save(); renderRules(); refresh();
+if (loadGain > 0) setTimeout(function () { toast("おかえりなさい♡ " + loadGain + "pt もらえたよ（残高 " + st.balance + "pt）"); }, 1000);
+/* Screen links between the gacha and the points screen. */
+function openApp(id, fromEl) { if (window.SayaOpenApp) window.SayaOpenApp(id, fromEl || null); }
+var toPts = document.getElementById("gachaToPoints");
+if (toPts) toPts.addEventListener("click", function () { openApp("points", toPts); });
+var toGacha = document.getElementById("ptsToGacha");
+if (toGacha) toGacha.addEventListener("click", function () { openApp("gacha", toGacha); });
+/* Order ticket: sending it to Saya via LINE earns points. */
+var lineBtn = document.getElementById("lineBtn");
+if (lineBtn) lineBtn.addEventListener("click", function () { earn("order"); });
+})();
+</script>
+<script>
+(function () {
+"use strict";
 /* Gacha draws + Saya's random voice talk.
    - Gacha: weighted draw by rarity; a new line unlocks and plays at once,
      a duplicate converts to points.
@@ -6095,7 +6274,7 @@ rare: { label: "激レア", pts: 50 },
 sweet: { label: "甘々", pts: 15 },
 normal: { label: "通常", pts: 5 }
 };
-/* Paid gacha rates: SSR / rare come out more often than a free gacha would. */
+/* Gacha rates: SSR / rare come out generously (kept from the old premium rates). */
 function drawTier() {
 var roll = Math.random();
 if (roll < 0.15) return "ssr";
@@ -6167,127 +6346,103 @@ premiumShow.hidden = false;
 }
 if (premiumShowClose) premiumShowClose.addEventListener("click", function () { premiumShow.hidden = true; });
 if (premiumShow) premiumShow.addEventListener("click", function (e) { if (e.target === premiumShow) premiumShow.hidden = true; });
-function performDraw() {
-var tier = drawTier();
-var entry = drawEntry(tier);
-var label = TIER_INFO[tier].label;
-var dup = entry.kind === "line" ? api.unlock(entry.idx) : entry.kind === "img" ? api.unlockImg(entry.id) : api.unlockItem(entry.id);
-if (entry.kind === "line") {
-var text = api.textOf(entry.idx);
-if (dup) {
-var pts = TIER_INFO[tier].pts;
-api.addPoints(pts);
-resultEl.textContent = "かぶり！ 「" + text + "」（" + label + "）は、" + pts + "ptに変わりました（所持ポイント：" + api.points() + "pt）";
-} else {
-resultEl.textContent = "解放！ 「" + text + "」（" + label + "）がコレクションに加わりました";
-}
-api.play(entry.idx);
-} else if (entry.kind === "img") {
-var name = api.imgName(entry.id);
-if (dup) {
-var pts2 = TIER_INFO[tier].pts;
-api.addPoints(pts2);
-resultEl.textContent = "かぶり！ 画像「" + name + "」（" + label + "）は、" + pts2 + "ptに変わりました（所持ポイント：" + api.points() + "pt）";
-} else {
-resultEl.innerHTML = '<img class="gacha-result-img" src="' + api.imgSrc(entry.id) + '" alt="" loading="lazy" decoding="async" />解放！ 画像「' + name + "」（" + label + "）がギャラリーに加わりました";
-}
-} else {
-var iname = api.itemName(entry.id);
-if (dup) {
-var pts3 = TIER_INFO[tier].pts;
-api.addPoints(pts3);
-resultEl.textContent = "かぶり！ アイテム「" + iname + "」（" + label + "）は、" + pts3 + "ptに変わりました（所持ポイント：" + api.points() + "pt）";
-} else {
-resultEl.innerHTML = '<img class="gacha-result-img" src="' + api.itemSrc(entry.id) + '" alt="" loading="lazy" decoding="async" />解放！ アイテム「' + iname + "」（" + label + "）を手に入れました";
-}
-}
-if (window.SayaBond) SayaBond.onGacha();
-spawnConfetti(tier);
-if (tier === "ssr") {
-if (entry.kind !== "line") {
-/* An SSR image/item still celebrates with an unlocked SSR line's voice. */
+/* ---------- Draws, paid for with SayaPoints (no money) ---------- */
+function ptsNow() { return window.SayaPoints ? window.SayaPoints.balance() : 0; }
+function refreshGachaUI() { if (window.SayaPoints) window.SayaPoints.refresh(); }
+function playSsrVoice() {
 var ssrPool = [];
 for (var si = 0; si < api.count; si++) { if (api.rarityOf(si) === "ssr" && api.isUnlocked(si)) ssrPool.push(si); }
 if (ssrPool.length) api.play(ssrPool[Math.floor(Math.random() * ssrPool.length)]);
 }
+function drawOnce(silent) {
+var tier = drawTier();
+var entry = drawEntry(tier);
+var label = TIER_INFO[tier].label;
+var dup = entry.kind === "line" ? api.unlock(entry.idx) : entry.kind === "img" ? api.unlockImg(entry.id) : api.unlockItem(entry.id);
+var gained = 0;
+if (dup) {
+/* Duplicates convert to spendable points, same amounts as before. */
+gained = TIER_INFO[tier].pts;
+api.addPoints(gained);
+if (window.SayaPoints) window.SayaPoints.add(gained, "ガチャのかぶり（" + label + "）");
+}
+if (!silent) {
+if (entry.kind === "line") {
+var text = api.textOf(entry.idx);
+resultEl.textContent = dup
+? "かぶり！ 「" + text + "」（" + label + "）は、" + gained + "ptに変わりました（ポイント残高：" + ptsNow() + "pt）"
+: "解放！ 「" + text + "」（" + label + "）がコレクションに加わりました";
+api.play(entry.idx);
+} else if (entry.kind === "img") {
+var name = api.imgName(entry.id);
+if (dup) resultEl.textContent = "かぶり！ 画像「" + name + "」（" + label + "）は、" + gained + "ptに変わりました（ポイント残高：" + ptsNow() + "pt）";
+else resultEl.innerHTML = '<img class="gacha-result-img" src="' + api.imgSrc(entry.id) + '" alt="" loading="lazy" decoding="async" />解放！ 画像「' + name + "」（" + label + "）がギャラリーに加わりました";
+} else {
+var iname = api.itemName(entry.id);
+if (dup) resultEl.textContent = "かぶり！ アイテム「" + iname + "」（" + label + "）は、" + gained + "ptに変わりました（ポイント残高：" + ptsNow() + "pt）";
+else resultEl.innerHTML = '<img class="gacha-result-img" src="' + api.itemSrc(entry.id) + '" alt="" loading="lazy" decoding="async" />解放！ アイテム「' + iname + "」（" + label + "）を手に入れました";
+}
+}
+if (window.SayaBond) SayaBond.onGacha();
+if (!silent) {
+spawnConfetti(tier);
+if (tier === "ssr") {
+if (entry.kind !== "line") playSsrVoice();
 showPremiumShow(entry, tier, dup);
 }
-refreshCredits();
 }
-var creditCountEl = document.getElementById("gachaCreditCount");
-var premiumCountEl = document.getElementById("premiumCount");
-function refreshCredits() {
-if (creditCountEl) creditCountEl.textContent = api.credits();
-if (premiumCountEl) premiumCountEl.textContent = api.credits();
+refreshGachaUI();
+return { tier: tier, entry: entry, dup: dup, gained: gained };
+}
+function performDraw() { drawOnce(false); }
+var gachaBtn10 = document.getElementById("gachaBtn10");
+function setGachaBusy(busy) {
+if (gachaBtn) gachaBtn.disabled = busy;
+if (gachaBtn10) gachaBtn10.disabled = busy;
+}
+function notEnoughMsg(cost) {
+return "ポイントが足りません（あと " + (cost - ptsNow()) + "pt）。さやとのやりとりでポイントが貯まります。「ポイントの貯め方・履歴を見る」から確認してね";
 }
 gachaBtn.addEventListener("click", function () {
-if (api.credits() <= 0) {
-resultEl.textContent = "ガチャ回数分がありません。下のプレミアムガチャで PayPay 500円送金（10回分）をして、「送金しました」を押してね";
+if (!window.SayaPoints || !window.SayaPoints.spend(window.SayaPoints.COST1, "ガチャ（1回）")) {
+resultEl.textContent = notEnoughMsg(window.SayaPoints ? window.SayaPoints.COST1 : 30);
 return;
 }
-api.useCredit();
-refreshCredits();
-gachaBtn.disabled = true;
-gachaBtn.textContent = "ガチャを回しています…";
+setGachaBusy(true);
 setTimeout(function () {
-gachaBtn.disabled = false;
-gachaBtn.textContent = "ガチャを回す（1回分消費）";
+setGachaBusy(false);
 performDraw();
 }, 550);
 });
-
-/* ---------- PayPay payment area (self-reported, 500 yen = 10 draws) ---------- */
-var premiumResult = document.getElementById("premiumResult");
-var paypayBtn = document.getElementById("paypayBtn");
-var paypayDoneBtn = document.getElementById("paypayDoneBtn");
-var paypayInput = document.getElementById("paypayLinkInput");
-var paypayCopyBtn = document.getElementById("paypayCopyBtn");
-var paypayCopyNote = document.getElementById("paypayCopyNote");
-function refreshPaypay() {
-var link = api.paypayLink();
-if (paypayBtn) {
-paypayBtn.href = link || "#";
-paypayBtn.classList.toggle("is-unset", !link);
+if (gachaBtn10) gachaBtn10.addEventListener("click", function () {
+if (!window.SayaPoints || !window.SayaPoints.spend(window.SayaPoints.COST10, "ガチャ（10回）")) {
+resultEl.textContent = notEnoughMsg(window.SayaPoints ? window.SayaPoints.COST10 : 270);
+return;
 }
-if (paypayInput && document.activeElement !== paypayInput) paypayInput.value = link || "";
+setGachaBusy(true);
+setTimeout(function () {
+var order = { normal: 0, sweet: 1, rare: 2, ssr: 3 };
+var news = [], dupPts = 0, best = "normal", ssrHit = null, voicePick = null;
+for (var k = 0; k < 10; k++) {
+var r = drawOnce(true);
+if (r.dup) dupPts += r.gained; else news.push(r);
+if (order[r.tier] > order[best]) best = r.tier;
+if (r.tier === "ssr" && !ssrHit) ssrHit = r;
+if (!r.dup && r.entry.kind === "line" && (!voicePick || order[r.tier] > order[voicePick.tier])) voicePick = r;
 }
-if (paypayBtn) paypayBtn.addEventListener("click", function (e) {
-if (!api.paypayLink()) {
-e.preventDefault();
-if (premiumResult) premiumResult.textContent = "PayPay受け取りリンクはまだ設定されていません。QRコードか PayPay ID（pon2pontyo）で送金してね。リンクは下の設定欄からも追加できます。";
-}
+var names = news.map(function (r) {
+return r.entry.kind === "line" ? "「" + api.textOf(r.entry.idx) + "」" : r.entry.kind === "img" ? "画像「" + api.imgName(r.entry.id) + "」" : "アイテム「" + api.itemName(r.entry.id) + "」";
 });
-if (paypayInput) paypayInput.addEventListener("change", function () {
-api.setPaypayLink(paypayInput.value.trim());
-refreshPaypay();
-if (premiumResult) premiumResult.textContent = paypayInput.value.trim() ? "PayPay受け取りリンクを保存しました（この端末にだけ保存されます）" : "PayPay受け取りリンクを消しました";
+resultEl.textContent = "10回まわしたよ！ 新しく解放 " + news.length + "件" + (names.length ? "：" + names.join("、") : "") + (dupPts ? " ／ かぶりで +" + dupPts + "pt" : "") + "（ポイント残高：" + ptsNow() + "pt）";
+spawnConfetti(best);
+if (voicePick) api.play(voicePick.entry.idx);
+else if (ssrHit) playSsrVoice();
+if (ssrHit) showPremiumShow(ssrHit.entry, "ssr", ssrHit.dup);
+setGachaBusy(false);
+refreshGachaUI();
+}, 650);
 });
-if (paypayDoneBtn) paypayDoneBtn.addEventListener("click", function () {
-api.addCredits(10);
-refreshCredits();
-if (premiumResult) premiumResult.textContent = "ありがとうございます♡ ガチャ10回分が解放されました（自己申告制です）。上の「ガチャを回す」で引いてね";
-});
-if (paypayCopyBtn) paypayCopyBtn.addEventListener("click", function () {
-var idText = "pon2pontyo";
-function done() { if (paypayCopyNote) paypayCopyNote.textContent = "PayPay IDをコピーしました"; }
-function fail() { if (paypayCopyNote) paypayCopyNote.textContent = "コピーできませんでした。ID「pon2pontyo」を手入力してね"; }
-if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(idText).then(done, fail);
-} else {
-try {
-var ta = document.createElement("textarea");
-ta.value = idText;
-ta.style.position = "fixed"; ta.style.opacity = "0";
-document.body.appendChild(ta);
-ta.select();
-var ok = document.execCommand("copy");
-document.body.removeChild(ta);
-ok ? done() : fail();
-} catch (e) { fail(); }
-}
-});
-refreshCredits();
-refreshPaypay();
+refreshGachaUI();
 
 /* ---------- Random voice talk by time of day ---------- */
 /* The ON/OFF choice is remembered on this device (shared settings key). */
@@ -8197,6 +8352,7 @@ function setDraftStatus(d, status, edited) {
 draftLocal[d.id] = { status: status, at: Date.now() };
 saveJSON("sayaDraftStateV1", draftLocal);
 postToRoom({ kind: "mail_draft_status", draftId: d.id, status: status, edited: !!edited, by: myRole(), at: Date.now() });
+if ((status === "sent_opened" || status === "rejected") && window.SayaPoints) window.SayaPoints.earnOnce("draft:" + d.id, "mail");
 renderDrafts();
 }
 function gmailComposeURL(to, subject, body) {
@@ -9010,6 +9166,7 @@ e.preventDefault();
 var inp = el("chatInput");
 var v = inp ? inp.value : "";
 if (!v.trim()) return;
+if (window.SayaPoints) window.SayaPoints.earn("chat");
 addMsg("me", v.trim());
 if (inp) inp.value = "";
 handleCommand(v);
@@ -9165,6 +9322,7 @@ addBtn.addEventListener("click", function () {
 var title = (tiIn.value || "").trim(); var date = dIn.value || "";
 if (!title || !date) { st.textContent = "日付とタイトルを入れてね"; return; }
 addScheduleFull(date, tIn.value || "", title, (meIn.value || "").trim());
+if (window.SayaPoints) window.SayaPoints.earn("suggest");
 st.textContent = "追加しました♡ " + fmtDateJP(date) + (tIn.value ? " " + tIn.value : "") + "「" + title + "」";
 addBtn.disabled = true; addBtn.textContent = "追加済み";
 if (opts.onAdded) opts.onAdded();
@@ -9229,10 +9387,11 @@ addBtn.addEventListener("click", function () {
 if (!s.date) { addBtn.textContent = "日付がないので追加できません"; addBtn.disabled = true; return; }
 var dup = loadJSON("sayaScheduleV1", []).some(function (ev) { return ev.date === s.date && ev.title === s.title && (ev.time || "") === (s.time || ""); });
 if (!dup) addScheduleFull(s.date, s.time, s.title, s.memo);
+if (window.SayaPoints) window.SayaPoints.earn("suggest");
 setSuggestStatus(s, "approved");
 });
 var rejBtn = document.createElement("button"); rejBtn.type = "button"; rejBtn.className = "btn btn-ghost draft-btn"; rejBtn.textContent = "やめておく";
-rejBtn.addEventListener("click", function () { setSuggestStatus(s, "rejected"); });
+rejBtn.addEventListener("click", function () { if (window.SayaPoints) window.SayaPoints.earn("suggest"); setSuggestStatus(s, "rejected"); });
 actions.appendChild(addBtn); actions.appendChild(rejBtn);
 card.appendChild(actions);
 var nt = document.createElement("p"); nt.className = "draft-note"; nt.textContent = "「追加する」を押すと、ふたりで同期しているスケジュールに登録されます。";
@@ -9564,7 +9723,7 @@ return;
 var link = "";
 try { link = window.SayaLines ? window.SayaLines.paypayLink() : ""; } catch (e) {}
 if (!link) {
-setStatus("PayPayの受け取りリンクがまだ設定されていません。下の「ギフトの設定」か、プレミアムガチャの設定でリンクを入れてね");
+setStatus("PayPayの受け取りリンクがまだ設定されていません。下の「ギフトの設定」でリンクを入れてね");
 var det = document.getElementById("giftSettings"); if (det) det.open = true;
 return;
 }
@@ -11175,6 +11334,7 @@ function send(text) {
 text = (text || "").trim();
 if (!text || sending) return;
 sending = true;
+if (window.SayaPoints) window.SayaPoints.earn("chat");
 pushMsg("me", text, {});
 saveHistory("me", text);
 if (window.SayaAmae) window.SayaAmae.noteUserText(text);
@@ -12726,6 +12886,7 @@ order: { n: "ご用命", p: "order", c: ["#f9cede", "#e895b5"], sub: "ご用命�
 set: { n: "設定", p: "gear", c: ["#d8d2e4", "#9a92ad"], sub: "この端末の設定" },
 dress: { n: "お着替え", p: "dress", c: ["#f7c2ec", "#c98ef0"], sub: "衣装とコレクション" },
 gacha: { n: "ガチャ", p: "gacha", c: ["#ffdc8a", "#ff9fb8"], sub: "セリフ・ガチャ" },
+points: { n: "ポイント", p: "star", c: ["#ffe9a8", "#f5b942"], sub: "ポイントとガチャ" },
 touch: { n: "触れ合い", p: "heart", c: ["#ffaec9", "#ff6f9f"], sub: "さやと触れ合い" },
 room: { n: "お部屋", p: "room", c: ["#ddcfff", "#a98cf0"], sub: "コレクションのお部屋" },
 gift: { n: "ギフト", p: "gift", c: ["#ffb3ba", "#ff6f7f"], sub: "ギフトショップ" },
@@ -12781,6 +12942,14 @@ layout.pages.forEach(function (pg) { if (pg.indexOf("gohan") >= 0) found = true;
 if (!found) { (layout.pages[1] || layout.pages[0]).push("gohan"); saveLayout(); }
 }
 ensureGohanApp();
+/* Points app migration: same treatment for the ポイント app. */
+function ensurePointsApp() {
+if (!layout || !layout.pages) return;
+var found = layout.dock && layout.dock.indexOf("points") >= 0;
+layout.pages.forEach(function (pg) { if (pg.indexOf("points") >= 0) found = true; });
+if (!found) { (layout.pages[1] || layout.pages[0]).push("points"); saveLayout(); }
+}
+ensurePointsApp();
 function iconInner(id, badge) {
 var a = APPS[id]; if (!a) return "";
 return '<div class="l-icon" style="background:linear-gradient(160deg,' + a.c[0] + "," + a.c[1] + ')"><svg viewBox="0 0 24 24">' + P[a.p] + '</svg><span class="deco deco-star">✦</span><span class="deco deco-heart">♥</span>' + (badge ? '<span class="l-badge">' + badge + "</span>" : "") + "</div>";
@@ -12953,7 +13122,7 @@ screensRoot.appendChild(s);
 screens[id] = s;
 return s;
 }
-["today", "cal", "todo", "life", "boss", "notice", "money", "pick", "order", "set", "dress", "gacha", "touch", "room", "gift", "fortune", "chat", "assist", "doki", "photos", "kokoro", "letter", "gohan"].forEach(makeScreen);
+["today", "cal", "todo", "life", "boss", "notice", "money", "pick", "order", "set", "dress", "gacha", "points", "touch", "room", "gift", "fortune", "chat", "assist", "doki", "photos", "kokoro", "letter", "gohan"].forEach(makeScreen);
 function screenBody(id) { return screens[id].querySelector(".scr-body"); }
 function moveTo(id, node) { if (node) screenBody(id).appendChild(node); }
 function moveSel(id, sel) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (n) { moveTo(id, n); }); }
@@ -12978,6 +13147,7 @@ moveSel("assist", '[data-tabpanel="assist"]');
 moveSel("fortune", '[data-tabpanel="fortune"]');
 moveSel("chat", '[data-tabpanel="chat"]');
 moveTo("gacha", el("linesCard"));
+moveTo("points", el("pointsCard"));
 var wardrobe = document.querySelector(".wardrobe");
 moveTo("dress", wardrobe);
 moveSel("dress", ".gallery-card");
@@ -13541,7 +13711,9 @@ saveStored(storedNotices().filter(function (n) { return n.id !== id; })); pushNo
 }); });
 }
 function markRead(id) {
-var rm = readMap(); rm[id] = Date.now(); saveJSON(RKEY, rm);
+var rm = readMap(); var wasRead = !!rm[id]; rm[id] = Date.now(); saveJSON(RKEY, rm);
+var nt0 = storedNotices().filter(function (n) { return n.id === id; })[0];
+if (!wasRead && nt0 && nt0.kind === "saya" && window.SayaPoints) window.SayaPoints.earnOnce("notice:" + id, "notice");
 var l = storedNotices(); var changed = false;
 l.forEach(function (n) { if (n.id === id && n.kind === "saya" && myRole() === "sho" && !n.readBySho) { n.readBySho = true; changed = true; } });
 if (changed) { saveStored(l); pushNotices(); }
@@ -13553,7 +13725,7 @@ if (myRole() === "sho") {
 /* Opening the center on Sho's device marks Saya's letters as read,
    which is what sends the read receipt back to Saya's device. */
 var rm = readMap(); var now = Date.now(); var l = storedNotices(); var changed = false;
-l.forEach(function (n) { if (n.kind === "saya") { if (!rm[n.id]) { rm[n.id] = now; } if (!n.readBySho) { n.readBySho = true; changed = true; } } });
+l.forEach(function (n) { if (n.kind === "saya") { if (!rm[n.id]) { rm[n.id] = now; if (window.SayaPoints) window.SayaPoints.earnOnce("notice:" + n.id, "notice"); } if (!n.readBySho) { n.readBySho = true; changed = true; } } });
 saveJSON(RKEY, rm);
 if (changed) { saveStored(l); pushNotices(); }
 setTimeout(function () { renderNoticeCenter(); refreshNoticeBits(); }, 60);
@@ -16493,7 +16665,7 @@ return '<div class="kn-hist"><span class="kn-hint">' + new Date(a.at).toLocaleDa
 var changed = false;
 inbox.forEach(function (a) { if (!a.seen) { a.seen = true; changed = true; } });
 if (changed) { saveS(); renderTabs(); updateKnBadge(); }
-qa("[data-rep]").forEach(function (b) { b.addEventListener("click", function () { var a = null; S.asks.forEach(function (z) { if (z.id === +b.getAttribute("data-rep")) a = z; }); if (a) { a.reply = b.getAttribute("data-t"); saveS(); toast("返事したよ"); pListen(); } }); });
+qa("[data-rep]").forEach(function (b) { b.addEventListener("click", function () { var a = null; S.asks.forEach(function (z) { if (z.id === +b.getAttribute("data-rep")) a = z; }); if (a) { a.reply = b.getAttribute("data-t"); saveS(); if (window.SayaPoints) window.SayaPoints.earn("kokoro"); toast("返事したよ"); pListen(); } }); });
 }
 
 render();
@@ -16762,6 +16934,7 @@ if (!draft.body.trim()) { q("#ltBody").focus(); toast("お手紙の本文を書�
 if (draft.open === "date" && !draft.openDate) { toast("開けられる日を選んでね"); return; }
 L.unshift(Object.assign({}, draft, { id: Date.now(), fromWho: me, toWho: other(), date: today(), opened: false, reply: null }));
 saveL();
+if (window.SayaPoints) window.SayaPoints.earn("letterSend");
 draft = newDraft(); save("letterDraft_" + me, draft);
 main.innerHTML = '<div class="lt-card" style="text-align:center"><div class="lt-env"><div class="lt-seal">💌</div><div class="lt-lbl">' + NAME[other()] + 'へ</div></div><p>封筒に入れて送ったよ。</p><button type="button" class="lt-btn lt-sub" id="ltBack">もう1通書く</button></div>';
 q("#ltBack").addEventListener("click", function () { render(); });
@@ -16820,7 +16993,7 @@ saveL();
 toast(x.deleted ? "相手には見せないようにしたよ" : "また見せるようにしたよ");
 if (x.deleted) { view = null; render(); } else readView(id);
 });
-qa("[data-r]").forEach(function (b) { b.addEventListener("click", function () { x.reply = b.getAttribute("data-r"); saveL(); toast("お返事したよ"); readView(id); }); });
+qa("[data-r]").forEach(function (b) { b.addEventListener("click", function () { x.reply = b.getAttribute("data-r"); saveL(); if (window.SayaPoints) window.SayaPoints.earn("letterReply"); toast("お返事したよ"); readView(id); }); });
 var rw = q("#ltRw");
 if (rw) rw.addEventListener("click", function () { draft = Object.assign(newDraft(), { set: x.set, kind: "ありがとう", to: NAME[x.fromWho] + "へ", from: NAME[me] + "より" }); save("letterDraft_" + me, draft); view = null; tab = "write"; render(); });
 }
@@ -17147,12 +17320,12 @@ q("#gmBack").addEventListener("click", function () { view = null; render(); });
 qa("[data-stamp]").forEach(function (b) { b.addEventListener("click", function () {
 var m = findMeal(id); if (!m) return;
 m.stamps = m.stamps || []; m.stamps.push({ by: me(), kind: b.getAttribute("data-stamp"), at: Date.now() });
-m.updatedAt = Date.now(); saveM(); toast("スタンプを送ったよ"); detail(id);
+m.updatedAt = Date.now(); saveM(); if (window.SayaPoints) window.SayaPoints.earn("gohanStamp"); toast("スタンプを送ったよ"); detail(id);
 }); });
 qa("[data-act]").forEach(function (b) { b.addEventListener("click", function () {
 var m = findMeal(id); if (!m) return;
 m.acts = m.acts || []; m.acts.push({ by: me(), kind: b.getAttribute("data-act"), at: Date.now() });
-m.updatedAt = Date.now(); saveM(); toast("伝えたよ"); detail(id);
+m.updatedAt = Date.now(); saveM(); if (window.SayaPoints) window.SayaPoints.earn("gohanStamp"); toast("伝えたよ"); detail(id);
 }); });
 var cmtSend = q("#gmCmtSend");
 if (cmtSend) cmtSend.addEventListener("click", function () {
@@ -17162,7 +17335,7 @@ if (!txt) { toast("コメントを書いてね"); return; }
 var m = findMeal(id); if (!m) return;
 m.comments = m.comments || [];
 m.comments.push({ by: me(), text: txt, at: Date.now() });
-m.updatedAt = Date.now(); saveM(); toast("コメントを送ったよ"); detail(id);
+m.updatedAt = Date.now(); saveM(); if (window.SayaPoints) window.SayaPoints.earn("gohanComment"); toast("コメントを送ったよ"); detail(id);
 });
 }
 /* Deep-link hook for 付録E (#/meal/<id>) */
