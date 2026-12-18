@@ -269,6 +269,8 @@ ul.timeline li:last-child{border-bottom:none}
 .notice-item .ni-dot{width:11px;height:11px;border-radius:50%;background:var(--pink);flex:none;margin-top:7px;box-shadow:0 0 0 4px var(--pink-soft)}
 .notice-item.read .ni-dot{background:var(--line);box-shadow:none}
 .notice-item.read{opacity:.65}
+.cos-thumb{width:76px;height:76px;object-fit:cover;object-position:top center;border-radius:14px;border:1.5px solid var(--line);flex:none;cursor:pointer;padding:0;background:var(--card)}
+.cos-photo{width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin-top:6px;border:1.5px solid var(--line)}
 .ni-title{font-weight:800;line-height:1.5}
 .ni-body{font-size:.92rem;line-height:1.55;color:var(--ink-soft);font-weight:600}
 .frame-head{font-weight:800;font-size:1.02rem;margin:16px 2px 8px}
@@ -1242,7 +1244,7 @@ body.doki-public .doki-only{display:none!important}
 <!-- ================= お知らせ ================= -->
 <section class="app-screen" hidden id="screen-notice" data-app="notice"><div class="scr-body">
   <div class="sec-title">お知らせセンター</div>
-  <p class="sec-sub">相手のステータス・つぶやきの新着に加えて、メール・LINEの新着要約、返信の下書き確認、予定の候補がここに届きます。既読状態も合言葉で同期されます。ブラウザ通知は1日3回まで、深夜帯（22時〜翌8時）は鳴らしません。</p>
+  <p class="sec-sub">相手のステータス・つぶやきの新着に加えて、メール・LINEの新着要約、返信の下書き確認、予定の候補、翔ちゃんからのコスプレリクエストがここに届きます。既読状態も合言葉で同期されます。ブラウザ通知は1日3回まで、深夜帯（22時〜翌8時）は鳴らしません。</p>
   <div class="card">
     <div id="frameMail" hidden>
       <div class="frame-head">メールのお知らせ</div>
@@ -1256,6 +1258,10 @@ body.doki-public .doki-only{display:none!important}
     <div id="frameSuggest" hidden>
       <div class="frame-head">予定の候補</div>
       <div id="suggestList"></div>
+    </div>
+    <div id="frameCosReq" hidden>
+      <div class="frame-head">翔ちゃんからのコスプレリクエスト</div>
+      <div id="cosReqList"></div>
     </div>
     <div class="frame-head">ふたりのお知らせ</div>
     <p class="small-note" id="partnerReadLine" style="margin:0 2px 6px"></p>
@@ -1392,7 +1398,7 @@ body.doki-public .doki-only{display:none!important}
     <p class="small-note">サーバーのURLとanonキーは最初から入っています（「ふたりのアプリ」と同じものです）。合言葉を入れて「接続して入室」を押すだけでつながります。別の値に変えた場合はそちらが優先され、この端末の中（新規キー shoSyncV1）に保存されます。既存の保存データには触れません。</p>
     <details class="sql-box">
       <summary>同期のしかたについて</summary>
-      <p class="small-note">ステータス・写真・つぶやき・いいねは、共有サーバー（Supabase futari-app プロジェクト）の messages テーブルに種別つきJSONで保存され、合言葉が同じ端末同士で約5秒ごとに同期します。写真は Storage の photos バケットに上がり、そのURLが投稿に付きます。ステータスは種別「life」で送るので、「ふたりのアプリ」のタイムラインにも同じ投稿が出ます。予定・やること・くらし（家事・買い物・家計簿・体調・習慣・思い出）は kind=life_sync で項目ごとに同期し、削除も相手側に反映されます。お知らせの既読は kind=notice_read／mail_read、設定の一部（呼ばれ方・重め甘えんぼ・ドキドキ・ニュースのジャンル）は kind=prefs で同期します（人前モードや決済リンクなど端末固有のものは同期しません）。メール要約は kind=mail、返信下書きは kind=mail_draft で届き、承認結果は kind=mail_draft_status で書き戻します。LINE要約は kind=line、予定候補は kind=schedule_suggest で届き、結果は kind=schedule_suggest_status で書き戻します。</p>
+      <p class="small-note">ステータス・写真・つぶやき・いいねは、共有サーバー（Supabase futari-app プロジェクト）の messages テーブルに種別つきJSONで保存され、合言葉が同じ端末同士で約5秒ごとに同期します。写真は Storage の photos バケットに上がり、そのURLが投稿に付きます。ステータスは種別「life」で送るので、「ふたりのアプリ」のタイムラインにも同じ投稿が出ます。予定・やること・くらし（家事・買い物・家計簿・体調・習慣・思い出）は kind=life_sync で項目ごとに同期し、削除も相手側に反映されます。お知らせの既読は kind=notice_read／mail_read、設定の一部（呼ばれ方・重め甘えんぼ・ドキドキ・ニュースのジャンル）は kind=prefs で同期します（人前モードや決済リンクなど端末固有のものは同期しません）。メール要約は kind=mail、返信下書きは kind=mail_draft で届き、承認結果は kind=mail_draft_status で書き戻します。LINE要約は kind=line、予定候補は kind=schedule_suggest で届き、結果は kind=schedule_suggest_status で書き戻します。翔ちゃんからのコスプレリクエストは kind=cosplay_request（衣装名つき）で届き、お知らせセンターに表示されます。</p>
     </details>
   </div>
 
@@ -1896,7 +1902,7 @@ function detectPartnerNews(server){
   var fresh = [];
   server.forEach(function(e){
     if(e.sender !== partner || !e.payload || !e.payload.id) return;
-    if(!known[e.payload.id] && (e.payload.t === "life" || e.payload.t === "post" || e.payload.kind === "mail")) fresh.push(e);
+    if(!known[e.payload.id] && (e.payload.t === "life" || e.payload.t === "post" || e.payload.kind === "mail" || e.payload.kind === "cosplay_request" || e.payload.kind === "costume_request" || e.payload.kind === "cosplay_req")) fresh.push(e);
     known[e.payload.id] = true;
   });
   noticeData.knownIds = Object.keys(known).slice(-600);
@@ -1914,6 +1920,7 @@ function maybeNotify(e){
   try {
     var title;
     if(e.payload.kind === "mail") title = "新着メール：" + (e.payload.subject || e.payload.title || "メールが届きました");
+    else if(e.payload.kind === "cosplay_request" || e.payload.kind === "costume_request" || e.payload.kind === "cosplay_req") title = actorName(e.sender) + "からコスプレのリクエスト：「" + (e.payload.costume || e.payload.costume_name || e.payload.name || e.payload.title || "コスプレ") + "」を着てほしいって";
     else if(e.payload.t === "life") title = actorName(e.sender) + "「" + (e.payload.action||"") + "」";
     else title = actorName(e.sender) + "がつぶやきました";
     new Notification("わたし専用の翔ちゃん", { body: prefs.dokiPublic ? "お知らせがあります" : title });
@@ -1947,8 +1954,8 @@ function postPrefs(){
 function collectSync(){
   var remote = {}, tombs = {}, serverState = {};
   SYNC_COLLS.forEach(function(c){ remote[c] = {}; });
-  var mail = [], line = [], drafts = [], draftStatus = {}, suggests = [], suggestStatus = {}, mailRead = {}, noticeReadAt = {}, prefsEv = null;
-  var seenMail = {}, seenLine = {}, seenDraft = {}, seenSug = {};
+  var mail = [], line = [], drafts = [], draftStatus = {}, suggests = [], suggestStatus = {}, mailRead = {}, noticeReadAt = {}, prefsEv = null, cosReqs = [];
+  var seenMail = {}, seenLine = {}, seenDraft = {}, seenSug = {}, seenCos = {};
   evts.forEach(function(e){
     var p = e.payload; if(!p) return;
     if(p.kind === "life_sync" && p.item && p.item.id && remote[p.coll]){
@@ -1967,14 +1974,15 @@ function collectSync(){
     else if(p.kind === "mail_draft"){ if(p.id && !seenDraft[p.id]){ seenDraft[p.id] = 1; drafts.push({ e: e, p: p }); } }
     else if(p.kind === "mail_draft_status"){ if(p.draft_id) draftStatus[p.draft_id] = p.status || ""; }
     else if(p.kind === "schedule_suggest"){ if(p.id && !seenSug[p.id]){ seenSug[p.id] = 1; suggests.push({ e: e, p: p }); } }
+    else if(p.kind === "cosplay_request" || p.kind === "costume_request" || p.kind === "cosplay_req"){ if(p.id && !seenCos[p.id] && e.sender !== cfg.me){ seenCos[p.id] = 1; cosReqs.push({ e: e, p: p }); } }
     else if(p.kind === "schedule_suggest_status"){ if(p.suggest_id) suggestStatus[p.suggest_id] = p.status || ""; }
     else if(p.kind === "mail_read"){ if(p.mail_id) mailRead[p.mail_id] = true; }
     else if(p.kind === "notice_read"){ var ts = p.at || new Date(e.at).getTime(); if(!noticeReadAt[e.sender] || noticeReadAt[e.sender] < ts) noticeReadAt[e.sender] = ts; }
     else if(p.kind === "prefs"){ if(!prefsEv || (p.updatedAt || 0) >= (prefsEv.updatedAt || 0)) prefsEv = p; }
   });
   var byAtDesc = function(a, b){ return new Date(b.e.at) - new Date(a.e.at); };
-  mail.sort(byAtDesc); line.sort(byAtDesc); drafts.sort(byAtDesc); suggests.sort(byAtDesc);
-  return { remote: remote, tombs: tombs, serverState: serverState, mail: mail, line: line, drafts: drafts, draftStatus: draftStatus, suggests: suggests, suggestStatus: suggestStatus, mailRead: mailRead, noticeReadAt: noticeReadAt, prefsEv: prefsEv };
+  mail.sort(byAtDesc); line.sort(byAtDesc); drafts.sort(byAtDesc); suggests.sort(byAtDesc); cosReqs.sort(byAtDesc);
+  return { remote: remote, tombs: tombs, serverState: serverState, mail: mail, line: line, drafts: drafts, draftStatus: draftStatus, suggests: suggests, suggestStatus: suggestStatus, mailRead: mailRead, noticeReadAt: noticeReadAt, prefsEv: prefsEv, cosReqs: cosReqs };
 }
 function mergeSyncData(view){
   var changed = false;
@@ -2173,6 +2181,7 @@ function unreadCount(){
     syncView.mail.forEach(function(m){ if(!isMailRead(m.p.id)) n++; });
     syncView.drafts.forEach(function(d){ if(!syncView.draftStatus[d.p.id]) n++; });
     syncView.suggests.forEach(function(s){ if(!syncView.suggestStatus[s.p.id]) n++; });
+    (syncView.cosReqs || []).forEach(function(r){ if(new Date(r.e.at).getTime() > effectiveSeenAt()) n++; });
   }
   return n;
 }
@@ -2195,6 +2204,30 @@ function answerSuggest(id, add){
   }
   postEvent({ kind:"schedule_suggest_status", suggest_id: id, status: add ? "added" : "declined" });
   toast(add ? "予定に追加しました" : "候補を見送りました");
+}
+/* コスプレリクエストの衣装名から、写真ギャラリー／お着替えの手がかりを探す */
+function cosNorm(s){ return String(s || "").replace(/[\s　]/g, "").replace(/コスプレ/g, "").replace(/風$/, ""); }
+function findCosMatch(name){
+  var key = cosNorm(name), photo = null, costume = null;
+  if(!key) return { photo: null, costume: null };
+  if(typeof COSTUMES !== "undefined"){
+    COSTUMES.forEach(function(c){
+      if(costume) return;
+      var cn = cosNorm(c.name);
+      if(cn && (cn.indexOf(key) >= 0 || key.indexOf(cn) >= 0)) costume = c;
+    });
+  }
+  if(typeof SHO_PHOTOS !== "undefined"){
+    SHO_PHOTOS.forEach(function(p){
+      if(photo) return;
+      if(cosNorm(p.title).indexOf(key) >= 0) photo = p;
+    });
+    if(!photo && costume){
+      var ck = cosNorm(costume.name);
+      SHO_PHOTOS.forEach(function(p){ if(!photo && ck && cosNorm(p.title).indexOf(ck) >= 0) photo = p; });
+    }
+  }
+  return { photo: photo, costume: costume };
 }
 function renderNotices(){
   var view = syncView || collectSync();
@@ -2263,6 +2296,34 @@ function renderNotices(){
     card.innerHTML = inner;
     sl.appendChild(card);
   });
+  /* コスプレリクエスト（kind=cosplay_request／愛し嫁ちゃん側から合言葉同期で届く） */
+  var cosReqs = view.cosReqs || [];
+  $("#frameCosReq").hidden = !cosReqs.length;
+  var cl = $("#cosReqList"); cl.innerHTML = "";
+  cosReqs.slice(0, 20).forEach(function(r){
+    var p = r.p;
+    var cname = p.costume || p.costume_name || p.name || p.title || p.outfit || "コスプレ";
+    var read = new Date(r.e.at).getTime() <= seen;
+    var msg = p.message || p.note || p.body || p.text || "";
+    var remotePhoto = p.photo || p.image_url || p.url || "";
+    var match = findCosMatch(cname);
+    var div = document.createElement("div");
+    div.className = "notice-item" + (read ? " read" : "");
+    var inner = '<span class="ni-dot"></span><div class="tl-body">' +
+      '<div class="ni-title">「' + esc(cname) + '」を着てほしいって</div>' +
+      (msg ? '<div class="ni-body">' + esc(msg) + '</div>' : '') +
+      '<div class="time-txt">' + esc(fmtWhen(r.e.at)) + '</div>';
+    if(remotePhoto) inner += '<img class="cos-photo" src="' + esc(remotePhoto) + '" alt="' + esc(cname) + 'の写真" loading="lazy" />';
+    if(match.costume && !remotePhoto){
+      inner += '<div class="btn-row"><button type="button" class="btn sub" data-cos-dress="1">お着替えで「' + esc(match.costume.name) + '」を見る</button></div>';
+    }
+    inner += '</div>';
+    if(match.photo && !remotePhoto){
+      inner += '<img class="cos-thumb" data-cos-photo="' + esc(match.photo.src) + '" src="' + esc(match.photo.src) + '" alt="' + esc(match.photo.alt) + '" loading="lazy" title="' + esc(match.photo.title) + '" />';
+    }
+    div.innerHTML = inner;
+    cl.appendChild(div);
+  });
   /* 相手の既読（同期） */
   var pr = $("#partnerReadLine");
   var partner = partnerOf();
@@ -2291,6 +2352,15 @@ function renderNotices(){
   $$("#suggestList [data-sug-ok]").forEach(function(b){ b.addEventListener("click", function(){ answerSuggest(b.getAttribute("data-sug-ok"), true); }); });
   $$("#suggestList [data-sug-goto]").forEach(function(b){ b.addEventListener("click", function(){ goLink("plan", b.getAttribute("data-sug-goto")); }); });
   $$("#suggestList [data-sug-ng]").forEach(function(b){ b.addEventListener("click", function(){ answerSuggest(b.getAttribute("data-sug-ng"), false); }); });
+  $$("#cosReqList [data-cos-photo]").forEach(function(im){ im.addEventListener("click", function(){
+    if(typeof galleryPhotos === "function" && typeof openLightbox === "function"){
+      galleryList = galleryPhotos();
+      var gi = -1;
+      galleryList.forEach(function(gp, i){ if(gp.src === im.getAttribute("data-cos-photo")) gi = i; });
+      if(gi >= 0) openLightbox(gi);
+    }
+  }); });
+  $$("#cosReqList [data-cos-dress]").forEach(function(b){ b.addEventListener("click", function(){ openApp("dress", null); }); });
 }
 
 /* ===== sync UI / identity ===== */
