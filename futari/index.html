@@ -36,7 +36,7 @@
         padding-bottom:calc(76px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
       }
       button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{ min-height:2.25rem; }
-      button{ font-family:inherit; cursor:pointer; }
+      button{ font-family:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
       input,textarea,select{ font-family:inherit; font-size:1rem; color:var(--ink); }
       img{ max-width:100%; display:block; }
 
@@ -135,6 +135,12 @@
       .btn.teal{ background:var(--teal); }
       .btn:disabled{ opacity:.45; }
       .small-note{ font-size:.76rem; color:var(--ink-soft); line-height:1.6; }
+      .notice-btn{ display:block; width:100%; margin-top:.6rem; padding:.6rem 1rem; font-size:.92rem; }
+      .connect-status{ display:none; margin:.7rem 0 0; padding:.65rem .8rem; border-radius:12px; font-size:.88rem; font-weight:700; line-height:1.6; border:1.5px solid var(--line); background:var(--panel2); }
+      .connect-status.busy{ display:block; border-color:var(--navy); background:var(--navy-soft); }
+      .connect-status.ok{ display:block; border-color:var(--teal); background:var(--navy-soft); color:var(--teal); }
+      .connect-status.err{ display:block; border-color:var(--rose); background:var(--rose-soft); color:var(--rose); }
+      .field input.field-error{ border-color:var(--rose); border-width:2px; }
 
       /* ===== chat ===== */
       .chat-scroll{ display:flex; flex-direction:column; gap:.55rem; padding:.2rem 0 .4rem; }
@@ -493,7 +499,7 @@
         <button class="btn teal" id="connectBtn" type="button">接続して入室</button>
         <button class="btn sub" id="closeSettings" type="button">閉じる</button>
       </div>
-      <p class="small-note" id="connectStatus" style="margin-top:.6rem"></p>
+      <p class="connect-status" id="connectStatus" role="status" aria-live="polite"></p>
       <p class="small-note">サーバーの接続情報は、このアプリに組み込み済みです（通常はさわらなくてOK）。合言葉はページを開いている間だけ有効なので、閉じたら入れ直してね。</p>
       <details class="sql-box">
 <summary>同期のしかたについて</summary>
@@ -542,8 +548,19 @@ var h = { "apikey": cfg.key, "Authorization": "Bearer "+cfg.key, "Content-Type":
 if(extra) for(var k in extra) h[k]=extra[k];
 return h;
 }
+function fetchWithTimeout(url, opts, ms){
+ms = ms || 12000;
+opts = opts || {};
+if(window.AbortController){
+var ctl = new AbortController();
+var to = setTimeout(function(){ ctl.abort(); }, ms);
+opts.signal = ctl.signal;
+return fetch(url, opts).then(function(r){ clearTimeout(to); return r; }, function(e){ clearTimeout(to); throw e; });
+}
+return fetch(url, opts);
+}
 function sbGet(path){
-return fetch(cfg.url + "/rest/v1/" + path, { headers: sbHeaders() }).then(function(r){
+return fetchWithTimeout(cfg.url + "/rest/v1/" + path, { headers: sbHeaders() }).then(function(r){
 if(!r.ok) throw new Error("GET "+r.status); return r.json();
 });
 }
@@ -987,7 +1004,10 @@ notice.innerHTML = "<b>共有サーバーに接続中</b>：部屋「" + esc(cfg
 pill.textContent = "この端末のみ";
 pill.classList.remove("on");
 notice.className = "notice";
-notice.innerHTML = "<b>合言葉（ルームコード）が未入力です</b>：右上の「設定」から、二人で決めた合言葉を入れると、メッセージ・お世話・行動・写真が二人の画面で同期します。入れるまでは、この端末の中だけで動きます。";
+notice.innerHTML = "<b>合言葉（ルームコード）が未入力です</b>：二人で決めた合言葉を入れると、メッセージ・お世話・行動・写真が二人の画面で同期します。入れるまでは、この端末の中だけで動きます。" +
+'<button class="btn teal notice-btn" id="noticeEnter" type="button">合言葉を入れて入室する</button>';
+var nb = $("#noticeEnter");
+if(nb) nb.addEventListener("click", function(){ openSheet(); setTimeout(function(){ $("#roomInput").focus(); }, 380); });
 }
 }
 function refreshAll(){
@@ -997,28 +1017,60 @@ evts = rows.map(function(r){ return { sender:r.sender, payload: parseBody(r.body
 applyEvents();
 }).catch(function(){ /* retry on next poll */});
 }
-$("#connectBtn").addEventListener("click", function(){
-cfg.url = $("#sbUrlInput").value.trim().replace(/\/+$/,"");
-cfg.key = $("#sbKeyInput").value.trim();
-cfg.room = $("#roomInput").value.trim();
+var connecting = false;
+function setConnectStatus(msg, kind){
 var st = $("#connectStatus");
-if(!cfg.room){ st.textContent = "合言葉（ルームコード）を入れてください。"; return;}
-if(!cfg.url ||!cfg.key){
-st.textContent = "サーバーのURLとキーが空です（通常は入力済みです）。";
-updateSyncUI(); return;
+st.textContent = msg;
+st.className = "connect-status" + (kind ? " " + kind : "");
+if(kind) st.scrollIntoView({ block:"nearest", behavior:"smooth" });
 }
-st.textContent = "接続テスト中…";
+function tryConnect(){
+if(connecting) return;
+var btn = $("#connectBtn");
+cfg.url = $("#sbUrlInput").value.trim().replace(/\/+$/,"") || HARDCODED_SUPABASE_URL;
+cfg.key = $("#sbKeyInput").value.trim() || HARDCODED_SUPABASE_ANON_KEY;
+$("#sbUrlInput").value = cfg.url;
+$("#sbKeyInput").value = cfg.key;
+cfg.room = $("#roomInput").value.trim();
+if(!cfg.room){
+$("#roomInput").classList.add("field-error");
+setConnectStatus("合言葉（ルームコード）が空です。合言葉を入れてから、もう一度「接続して入室」を押してね。", "err");
+$("#roomInput").focus();
+toast("合言葉を入れてね");
+return;
+}
+$("#roomInput").classList.remove("field-error");
+connecting = true;
+btn.disabled = true;
+btn.textContent = "接続中…";
+setConnectStatus("サーバーに接続しています…（少し時間がかかることがあります）", "busy");
 sbGet("messages?room_code=eq."+encodeURIComponent(cfg.room)+"&limit=1")
 .then(function(){
-st.textContent = "接続できました。部屋「" + cfg.room + "」に入室しています。";
-updateSyncUI(); refreshAll(); toast("接続しました");
+connecting = false;
+btn.disabled = false;
+btn.textContent = "接続して入室";
+setConnectStatus("接続できました。部屋「" + cfg.room + "」に入室しています。", "ok");
+updateSyncUI(); refreshAll();
+toast("入室しました：部屋「" + cfg.room + "」");
+setTimeout(closeSheet, 800);
 })
-.catch(function(){
+.catch(function(err){
+connecting = false;
+btn.disabled = false;
+btn.textContent = "接続して入室";
 cfg.room = "";
-st.textContent = "接続できませんでした。通信環境を確認して、もう一度試してください。";
+var why;
+if(err && err.name === "AbortError") why = "時間がかかりすぎました。電波の良いところで、もう一度試してね。";
+else if(err && /^GET \d+$/.test(err.message || "")) why = "サーバーからエラーが返りました（" + err.message.replace("GET ","エラー ") + "）。少し待ってから、もう一度試してね。";
+else why = "サーバーに届きませんでした。通信環境を確認して、もう一度試してね。";
+setConnectStatus("接続できませんでした。" + why, "err");
 updateSyncUI();
+toast("接続できませんでした");
 });
-});
+}
+$("#connectBtn").addEventListener("click", tryConnect);
+$("#roomInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); tryConnect(); }});
+$("#roomInput").addEventListener("input", function(){ $("#roomInput").classList.remove("field-error"); });
 
 /* ===== init ===== */
 if(HARDCODED_SUPABASE_URL) $("#sbUrlInput").value = HARDCODED_SUPABASE_URL;
