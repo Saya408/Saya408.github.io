@@ -2340,6 +2340,7 @@ position: fixed; inset: 0; z-index: 60; overflow: hidden;
 font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
 color: #4a2438; user-select: none; -webkit-user-select: none;
 background: radial-gradient(120% 70% at 50% 0%, #fff0f6 0%, #ffc9dd 48%, #e3ccf7 100%);
+--lhero-h: clamp(200px, 34vh, 320px);
 }
 .launcher.wp-navy { background: radial-gradient(120% 70% at 50% 0%, #4a5490 0%, #2b3256 55%, #1d2242 100%); color: #fdf3f6; }
 .launcher.wp-lavender { background: radial-gradient(120% 70% at 50% 0%, #f6efff 0%, #ddd0fa 50%, #f7c9de 100%); }
@@ -2358,9 +2359,28 @@ font-weight: 800; font-size: 15px;
 .l-status .r { display: flex; gap: 7px; align-items: center; }
 .l-batt { width: 25px; height: 13px; border: 2px solid currentColor; border-radius: 4px; position: relative; opacity: .85; }
 .l-batt::after { content: ""; position: absolute; inset: 1px; width: 70%; background: currentColor; border-radius: 1px; }
+/* Launcher hero: Saya's photo, full width at the top of the home screen.
+   Same shape as the Today stage (slideshow photo, shade, stars, bubble,
+   caption) in the launcher's pink theme; widgets and icons sit below it. */
+.l-hero {
+position: absolute; left: 0; right: 0; z-index: 2;
+top: calc(env(safe-area-inset-top, 0px) + 38px);
+height: var(--lhero-h, 260px);
+overflow: hidden; cursor: pointer; background: #f6c6da;
+-webkit-tap-highlight-color: transparent; touch-action: manipulation;
+box-shadow: 0 16px 30px -14px rgba(160, 50, 110, .45);
+}
+.l-hero:focus-visible { outline: 3px solid var(--pink); outline-offset: -3px; }
+.l-hero .hero-bubble { top: 58px; }
+.l-hero.is-talking .hero-stage-photo img { animation: lTalk .38s ease-in-out infinite !important; }
+.l-hero.is-talking .hero-bubble { animation: lBubblePulse .38s ease-in-out infinite; }
+body.reduce-motion .l-hero.is-talking .hero-stage-photo img, body.reduce-motion .l-hero.is-talking .hero-bubble { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+.l-hero.is-talking .hero-stage-photo img, .l-hero.is-talking .hero-bubble { animation: none !important; }
+}
 .l-pager {
 position: absolute; left: 0; right: 0;
-top: calc(env(safe-area-inset-top, 0px) + 42px); bottom: 148px;
+top: calc(env(safe-area-inset-top, 0px) + 48px + var(--lhero-h, 260px)); bottom: 148px;
 display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
 }
 .l-pager::-webkit-scrollbar { display: none; }
@@ -12837,6 +12857,14 @@ launcher.innerHTML =
 '<div class="l-sparkles" aria-hidden="true"><i style="left:10%;top:16%"></i><i style="left:84%;top:11%;animation-delay:-1s"></i><i style="left:70%;top:56%;animation-delay:-2s"></i><i style="left:6%;top:64%;animation-delay:-.5s"></i><i style="left:45%;top:8%;animation-delay:-1.6s"></i></div>' +
 '<div class="l-status"><span id="lStTime">--:--</span><span class="r">さや<span class="l-batt"></span></span></div>' +
 '<button class="l-done" id="lDone" type="button">完了</button>' +
+'<div class="l-hero" id="lHero" role="button" tabindex="0" aria-label="さやの写真。タップでセリフと声が流れます">' +
+'<div class="hero-stage-photo"><img id="lHeroImgA" src="https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/maid-assets/maid.webp" alt="さや" /><img id="lHeroImgB" src="https://yrvehbwasgesiqbeyqkz.supabase.co/storage/v1/object/public/photos/maid-assets/maid.webp" alt="" aria-hidden="true" /></div>' +
+'<div class="hero-stage-shade" aria-hidden="true"></div>' +
+'<div class="hero-stage-stars" aria-hidden="true"></div>' +
+'<div class="hero-logo" aria-hidden="true">Saya<span class="hero-logo-heart">♡</span></div>' +
+'<div class="hero-bubble" id="lHeroBubble" role="status">おかえりなさいませ、翔ちゃん♡</div>' +
+'<div class="hero-stage-cap" id="lHeroCap"></div>' +
+'</div>' +
 '<div class="l-pager" id="lPager"></div><div class="l-dots" id="lDots"></div><div class="l-dock" id="lDock"></div>';
 document.body.appendChild(launcher);
 document.body.classList.add("launcher-lock");
@@ -13240,6 +13268,106 @@ host.appendChild(s);
 }
 var face2 = el("lFace2");
 if (face2) face2.addEventListener("click", function () { if (window.SayaOpenApp) window.SayaOpenApp("today", face2); });
+})();
+</script>
+<script>
+(function () {
+"use strict";
+/* ================= Launcher hero (big Saya photo on the home screen) =================
+   The launcher's top is now a full-width hero photo, the same shape as
+   the Today stage: it mirrors the stage slideshow's current photo
+   (time-of-day picks included), its bubble line and its photo caption.
+   Tapping the photo or the bubble forwards a tap to the stage itself,
+   so the next line, the voice, the lip-sync / nodding motion and the
+   long-press slideshow pause all behave exactly like the stage. */
+function el(id) { return document.getElementById(id); }
+var hero = el("lHero"); if (!hero) return;
+var launcher = el("launcher");
+var stage = el("heroStage");
+var imgA = el("lHeroImgA"), imgB = el("lHeroImgB");
+var bub = el("lHeroBubble"), cap = el("lHeroCap");
+var hb = el("heroBubble"), hcap = el("heroStageCap");
+function reducedMotion() {
+return document.body.classList.contains("reduce-motion") ||
+!!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function visibleSlideSrc() {
+var a = el("heroSlideA"), b = el("heroSlideB");
+if (!a) return "";
+var vis = (b && b.classList.contains("on") && !a.classList.contains("on")) ? b : a;
+return vis.getAttribute("src") || "";
+}
+var curSrc = "", curImg = null;
+function syncPhoto() {
+var src = visibleSlideSrc();
+if (!src || src === curSrc) return;
+if (!curImg) {
+imgA.src = src; imgA.classList.add("on"); curImg = imgA; curSrc = src; return;
+}
+var nxt = curImg === imgA ? imgB : imgA;
+nxt.src = src;
+nxt.classList.add("on");
+curImg.classList.remove("on");
+curImg = nxt; curSrc = src;
+}
+function syncText() {
+if (hb && bub && hb.innerHTML !== bub.innerHTML) bub.innerHTML = hb.innerHTML;
+if (hcap && cap && hcap.textContent !== cap.textContent) cap.textContent = hcap.textContent;
+}
+syncPhoto(); syncText();
+setInterval(function () { syncPhoto(); syncText(); }, 600);
+/* Talking motion (lip-sync style bounce + bubble pulse) while a voice
+   line plays, same trigger as the stage and the launcher face. */
+setInterval(function () {
+var on = false;
+try { on = !!(window.SayaLines && window.SayaLines.isPlaying()); } catch (e) {}
+hero.classList.toggle("is-talking", on);
+}, 250);
+function spawnPops(ev) {
+if (reducedMotion()) return;
+var r = hero.getBoundingClientRect();
+var x = (ev && typeof ev.clientX === "number" && ev.clientX) ? ev.clientX - r.left : r.width / 2;
+var y = (ev && typeof ev.clientY === "number" && ev.clientY) ? ev.clientY - r.top : r.height / 2;
+var glyphs = ["♡", "♥", "✦", "♡"];
+for (var i = 0; i < 6; i++) {
+var s = document.createElement("span");
+s.className = "stage-pop";
+s.textContent = glyphs[i % glyphs.length];
+s.style.left = (x + (Math.random() * 56 - 28)) + "px";
+s.style.top = (y + (Math.random() * 30 - 15)) + "px";
+s.style.setProperty("--px", (Math.random() * 44 - 22) + "px");
+s.style.color = i % 2 ? "#ffd166" : "#ff8fb8";
+hero.appendChild(s);
+(function (n) { setTimeout(function () { n.remove(); }, 1000); })(s);
+}
+}
+/* Long-press forwards to the stage, which toggles the slideshow pause. */
+var pressTimer = null, longPressed = false;
+hero.addEventListener("pointerdown", function () {
+longPressed = false;
+pressTimer = setTimeout(function () {
+longPressed = true;
+if (stage) {
+stage.dispatchEvent(new Event("pointerdown"));
+setTimeout(function () { stage.dispatchEvent(new Event("pointerup")); }, 720);
+setTimeout(syncText, 800);
+}
+}, 650);
+});
+["pointerup", "pointerleave", "pointercancel"].forEach(function (evn) {
+hero.addEventListener(evn, function () { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } });
+});
+function heroTap(ev) {
+if (longPressed) { longPressed = false; return; }
+if (launcher && launcher.classList.contains("editing")) return;
+spawnPops(ev);
+if (stage) stage.click();
+syncText();
+}
+hero.addEventListener("click", heroTap);
+hero.addEventListener("keydown", function (ev) {
+if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); heroTap(ev); }
+});
 })();
 </script>
 <script>
